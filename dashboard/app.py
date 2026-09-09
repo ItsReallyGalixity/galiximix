@@ -227,6 +227,11 @@ def index():
     user = session.get("user")
     return render_template("index.html", user=user)
 
+@app.route("/terms")
+@app.route("/tos")
+def terms():
+    return render_template("tos.html")
+
 @app.route("/login")
 def login():
     state = secrets.token_urlsafe(16)
