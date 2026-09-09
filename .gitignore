@@ -49,3 +49,6 @@ Thumbs.db
 *.sqlite
 *.json
 music_state/
+
+# Downloaded by setup_lavalink_ubuntu.sh, not source
+lavalink/Lavalink.jar
