@@ -1,0 +1,1501 @@
+{% extends "base.html" %}
+{% block title %}{{ guild.name }} — Galiximix{% endblock %}
+
+{% block body %}
+<div class="layout">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <a href="{{ url_for('index') }}" class="topbar-logo">
+      <img class="logo-icon" src="{{ url_for('static', filename='img/pfp.webp') }}" alt="Galiximix">
+      <span class="logo-text">Galiximix</span>
+    </a>
+    <div class="topbar-spacer"></div>
+    {% if user %}
+    <a href="{{ url_for('dashboard') }}" class="topbar-user">
+      <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=64"
+           onerror="this.style.display='none'">
+      <span>{{ user.username }}</span>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="topbar-logout">Logout</a>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-guild-select">
+      <select onchange="guildRedirect(this)" style="background:var(--glass-bg);border:1px solid var(--glass-border);color:var(--text-primary);border-radius:8px;padding:0.5rem 0.75rem;width:100%;font-size:0.85rem;">
+        <option value="">— Switch server —</option>
+        {% for g in guilds %}
+        <option value="{{ url_for('server', guild_id=g.id) }}"
+          {% if g.id == guild.id %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="sidebar-section-title">Configuration</div>
+    <button class="sidebar-item" data-tab-target="overview">
+      <span class="item-icon">📊</span> Overview
+    </button>
+    <button class="sidebar-item" data-tab-target="admin">
+      <span class="item-icon">🛡️</span> Admin & Mod
+    </button>
+    <button class="sidebar-item" data-tab-target="greetings">
+      <span class="item-icon">👋</span> Greetings
+    </button>
+    <button class="sidebar-item" data-tab-target="antinuke">
+      <span class="item-icon">🔐</span> Anti-Nuke
+    </button>
+    <button class="sidebar-item" data-tab-target="modmail">
+      <span class="item-icon">✉️</span> ModMail
+    </button>
+    <button class="sidebar-item" data-tab-target="leveling">
+      <span class="item-icon">⭐</span> Leveling
+    </button>
+    <button class="sidebar-item" data-tab-target="verification">
+      <span class="item-icon">✅</span> Verification
+    </button>
+    <button class="sidebar-item" data-tab-target="selfroles">
+      <span class="item-icon">🎭</span> Self Roles
+    </button>
+    <button class="sidebar-item" data-tab-target="globalchat">
+      <span class="item-icon">🌐</span> Global Chat
+    </button>
+    <button class="sidebar-item" data-tab-target="logging">
+      <span class="item-icon">📋</span> Logging
+    </button>
+    <button class="sidebar-item" data-tab-target="prefix">
+      <span class="item-icon">⌨️</span> Prefix
+    </button>
+    <button class="sidebar-item" data-tab-target="vcmanager">
+      <span class="item-icon">🎤</span> VC Manager
+    </button>
+    <button class="sidebar-item" data-tab-target="servertracker">
+      <span class="item-icon">📈</span> Server Tracker
+    </button>
+    <button class="sidebar-item" data-tab-target="socialnotifier">
+      <span class="item-icon">🔔</span> Social Notifier
+    </button>
+
+    <div class="sidebar-section-title">Navigation</div>
+    <a href="{{ url_for('dashboard') }}" class="sidebar-item">
+      <span class="item-icon">←</span> All Servers
+    </a>
+    {% if is_owner %}
+    <a href="{{ url_for('dev') }}" class="sidebar-item">
+      <span class="item-icon">⚙️</span> Dev Panel
+    </a>
+    {% endif %}
+  </nav>
+
+  <!-- Main -->
+  <main class="main-content">
+
+    <!-- Hidden source selects for multi-pickers (populated for JS) -->
+    <select id="__roles_src" style="display:none">
+      <option value="">None</option>
+      {% for r in roles %}
+      <option value="{{ r.id }}">{{ r.name }}</option>
+      {% endfor %}
+    </select>
+    <select id="__channels_src" style="display:none">
+      <option value="">None</option>
+      {% for c in channels %}
+      <option value="{{ c.id }}">#{{ c.name }}</option>
+      {% endfor %}
+    </select>
+
+    <!-- ═══════════════════════════════════════════ OVERVIEW ══════════════════ -->
+    <div id="tab-overview" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-cyan">📊</div>
+        <div>
+          <h2>{{ guild.name }}</h2>
+          <div class="text-sm text-muted">Server Overview</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ channels | length }}</div>
+          <div class="stat-label">Text Channels</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ roles | length }}</div>
+          <div class="stat-label">Roles</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ gc_channels | length }}</div>
+          <div class="stat-label">Global Chat Links</div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:1rem;margin-bottom:1rem;">Quick Status</h3>
+        <table class="space-table">
+          <tr>
+            <td>Admin config</td>
+            <td>{% if admin_cfg %}✅ Configured{% else %}⚠️ Default{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Greetings</td>
+            <td>{% if greetings_cfg.get('welcome', {}).get('enabled') or greetings_cfg.get('goodbye', {}).get('enabled') %}✅ Enabled{% else %}⚪ Disabled{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Anti-Nuke</td>
+            <td>{% if antinuke_cfg.get('enabled') %}✅ Active{% else %}⚪ Off{% endif %}</td>
+          </tr>
+          <tr>
+            <td>ModMail</td>
+            <td>{% if modmail_cfg.get('modmail_channel') %}✅ Channel set{% else %}⚪ Not configured{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Leveling</td>
+            <td>{% if leveling_cfg %}✅ Configured{% else %}⚪ Default{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Verification</td>
+            <td>{% if verif_cfg.get('verified_role_id') %}✅ Roles set{% else %}⚪ Not configured{% endif %}</td>
+          </tr>
+          <tr>
+            <td>Global Chat</td>
+            <td>{% if gc_channels %}✅ {{ gc_channels|length }} channel(s) linked{% else %}⚪ Not linked{% endif %}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ ADMIN ═════════════════════ -->
+    <div id="tab-admin" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-purple">🛡️</div>
+        <h2>Admin &amp; Moderation</h2>
+      </div>
+
+      <div class="glass-card">
+        <form data-api-url="/api/{{ guild.id }}/admin">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Admin Roles</label>
+              <span class="form-sublabel">Members with these roles have full admin access to bot commands.</span>
+              <div class="chip-select" id="admin_roles_chips"
+                   data-multi-select="__roles_src"
+                   data-name="admin_roles"
+                   data-selected='{{ (admin_cfg.get("admin_roles") or []) | tojson }}'></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mod Roles</label>
+              <span class="form-sublabel">Members with these roles can use moderation commands.</span>
+              <div class="chip-select" id="mod_roles_chips"
+                   data-multi-select="__roles_src"
+                   data-name="mod_roles"
+                   data-selected='{{ (admin_cfg.get("mod_roles") or []) | tojson }}'></div>
+            </div>
+          </div>
+
+          <hr class="space-divider">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Log Channel</label>
+              <span class="form-sublabel">Where moderation actions are logged.</span>
+              <select class="form-select" name="log_channel">
+                <option value="">— None —</option>
+                {% for c in channels %}
+                <option value="{{ c.id }}"
+                  {% if admin_cfg.get('log_channel') | string == c.id | string %}selected{% endif %}>
+                  #{{ c.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Shadowban Text Channel</label>
+              <span class="form-sublabel">Hidden channel shadowbanned users are sent to.</span>
+              <select class="form-select" name="shadowban_text_channel">
+                <option value="">— None —</option>
+                {% for c in channels %}
+                <option value="{{ c.id }}"
+                  {% if admin_cfg.get('shadowban_text_channel') | string == c.id | string %}selected{% endif %}>
+                  #{{ c.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save Admin Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ GREETINGS ═════════════════ -->
+    <div id="tab-greetings" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-green">👋</div>
+        <h2>Greetings &amp; Goodbyes</h2>
+      </div>
+
+      {% set wc = greetings_cfg.get('welcome', {}) %}
+      {% set gb = greetings_cfg.get('goodbye', {}) %}
+
+      <!-- Welcome -->
+      <div class="glass-card mb-2">
+        <div class="flex items-center gap-3 mb-2">
+          <h3 style="font-size:1rem;">Welcome Messages</h3>
+          <label class="toggle" style="margin-left:auto;">
+            <input type="checkbox" id="wc_enabled" {% if wc.get('enabled') %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label" id="wc_enabled_label">{{ 'Enabled' if wc.get('enabled') else 'Disabled' }}</span>
+        </div>
+
+        <form id="greetings_form">
+          <input type="hidden" name="_type" value="full">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Welcome Channel</label>
+              <select class="form-select" name="welcome_channel">
+                <option value="">— None —</option>
+                {% for c in channels %}
+                <option value="{{ c.id }}" {% if wc.get('channel') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Send DM on Join</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="welcome_dm_enabled" {% if wc.get('dm_enabled') %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Also DM the user</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Embed Title</label>
+              <input class="form-input" type="text" name="welcome_embed_title"
+                     value="{{ wc.get('embed_title', 'Welcome!') }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Embed Color</label>
+              <div class="flex gap-2 items-center">
+                <input type="color" id="wc_color_picker"
+                       data-color-sync="wc_color_text"
+                       value="{{ wc.get('embed_color', '#5865F2') }}"
+                       class="form-input">
+                <input class="form-input" type="text" id="wc_color_text" name="welcome_embed_color"
+                       value="{{ wc.get('embed_color', '#5865F2') }}" placeholder="#5865F2">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Welcome Message</label>
+            <span class="form-sublabel">Variables: <code style="color:var(--accent-cyan)">{user.mention}</code> <code style="color:var(--accent-cyan)">{server.name}</code> <code style="color:var(--accent-cyan)">{member.count}</code></span>
+            <textarea class="form-input" name="welcome_embed_description" rows="3"
+                      style="resize:vertical;">{{ wc.get('embed_description', '{user.mention} just joined the server!') }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Footer Text</label>
+            <input class="form-input" type="text" name="welcome_embed_footer"
+                   value="{{ wc.get('embed_footer', 'Member #{member.count}') }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Auto Roles on Join</label>
+            <span class="form-sublabel">Roles automatically assigned when someone joins.</span>
+            <div class="chip-select" id="auto_roles_chips"
+                 data-multi-select="__roles_src"
+                 data-name="welcome_auto_roles"
+                 data-selected='{{ (wc.get("auto_roles") or []) | tojson }}'></div>
+          </div>
+
+          <hr class="space-divider">
+
+          <!-- Goodbye -->
+          <div class="flex items-center gap-3 mb-2">
+            <h3 style="font-size:1rem;">Goodbye Messages</h3>
+            <label class="toggle" style="margin-left:auto;">
+              <input type="checkbox" name="goodbye_enabled" {% if gb.get('enabled') %}checked{% endif %}>
+              <span class="toggle-slider"></span>
+            </label>
+            <span class="toggle-label">{{ 'Enabled' if gb.get('enabled') else 'Disabled' }}</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Goodbye Channel</label>
+              <select class="form-select" name="goodbye_channel">
+                <option value="">— None —</option>
+                {% for c in channels %}
+                <option value="{{ c.id }}" {% if gb.get('channel') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Embed Title</label>
+              <input class="form-input" type="text" name="goodbye_embed_title"
+                     value="{{ gb.get('embed_title', 'Goodbye!') }}">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Goodbye Message</label>
+            <textarea class="form-input" name="goodbye_embed_description" rows="2"
+                      style="resize:vertical;">{{ gb.get('embed_description', '{user.name} has left {server.name}') }}</textarea>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save Greetings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ ANTI-NUKE ═════════════════ -->
+    <div id="tab-antinuke" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-red">🔐</div>
+        <h2>Anti-Nuke</h2>
+      </div>
+
+      {% set an = antinuke_cfg %}
+
+      <div class="glass-card">
+        <form data-api-url="/api/{{ guild.id }}/antinuke">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Enable Anti-Nuke</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="enabled" {% if an.get('enabled', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Protect this server from nukes</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Punishment</label>
+              <select class="form-select" name="punishment">
+                <option value="ban"  {% if an.get('punishment','ban') == 'ban'  %}selected{% endif %}>Ban</option>
+                <option value="kick" {% if an.get('punishment','ban') == 'kick' %}selected{% endif %}>Kick</option>
+                <option value="warn" {% if an.get('punishment','ban') == 'warn' %}selected{% endif %}>Warn</option>
+              </select>
+            </div>
+          </div>
+
+          <hr class="space-divider">
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Ban Limit</label>
+              <input class="form-input" type="number" name="ban_limit" min="1" max="20"
+                     value="{{ an.get('ban_limit', 3) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kick Limit</label>
+              <input class="form-input" type="number" name="kick_limit" min="1" max="20"
+                     value="{{ an.get('kick_limit', 3) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Channel Delete Limit</label>
+              <input class="form-input" type="number" name="channel_delete_limit" min="1" max="20"
+                     value="{{ an.get('channel_delete_limit', 2) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Channel Create Limit</label>
+              <input class="form-input" type="number" name="channel_create_limit" min="1" max="30"
+                     value="{{ an.get('channel_create_limit', 10) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Role Delete Limit</label>
+              <input class="form-input" type="number" name="role_delete_limit" min="1" max="20"
+                     value="{{ an.get('role_delete_limit', 2) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Webhook Create Limit</label>
+              <input class="form-input" type="number" name="webhook_create_limit" min="1" max="20"
+                     value="{{ an.get('webhook_create_limit', 2) }}">
+            </div>
+          </div>
+
+          <hr class="space-divider">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Strict Mode</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="strict_mode" {% if an.get('strict_mode', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Stricter thresholds</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Emergency Lockdown on Trigger</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="emergency_lockdown_on_trigger"
+                         {% if an.get('emergency_lockdown_on_trigger', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Lock server when triggered</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Auto-Restore on Trigger</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="auto_restore_on_trigger"
+                         {% if an.get('auto_restore_on_trigger', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Restore from backup automatically</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Quarantine New Bots</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="quarantine_new_bots"
+                         {% if an.get('quarantine_new_bots', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Watch new bots</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mod Log Channel</label>
+            <select class="form-select" name="modlog_channel">
+              <option value="">— None —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}" {% if an.get('modlog_channel') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Whitelist (trusted users)</label>
+            <span class="form-sublabel">These users bypass anti-nuke checks.</span>
+            <div class="chip-select" id="antinuke_whitelist_chips"
+                 data-multi-select="__roles_src"
+                 data-name="whitelist_roles"
+                 data-selected='{{ (an.get("whitelist_roles") or []) | tojson }}'></div>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save Anti-Nuke</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ MODMAIL ═══════════════════ -->
+    <div id="tab-modmail" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-blue">✉️</div>
+        <h2>ModMail</h2>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ modmail_cfg.get('tickets', {}) | length }}</div>
+          <div class="stat-label">Active Tickets</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ modmail_cfg.get('banned', []) | length }}</div>
+          <div class="stat-label">Banned Users</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{% if modmail_cfg.get('modmail_channel') %}✅{% else %}❌{% endif %}</div>
+          <div class="stat-label">Channel Set</div>
+        </div>
+      </div>
+
+      <!-- Configuration -->
+      <div class="glass-card mb-2">
+        <h3 style="font-size:1rem;margin-bottom:1.25rem;">⚙️ Configuration</h3>
+        <form data-api-url="/api/{{ guild.id }}/modmail">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">ModMail Channel</label>
+              <span class="form-sublabel">Ticket threads are created here. Users DM the bot to open a ticket.</span>
+              <select class="form-select" name="modmail_channel">
+                <option value="">— None (disabled) —</option>
+                {% for c in channels %}
+                <option value="{{ c.id }}"
+                  {% if modmail_cfg.get('modmail_channel') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Escalation Admin Role</label>
+              <span class="form-sublabel">Role pinged when staff click "Escalate to Admin" on a ticket.</span>
+              <select class="form-select" name="admin_role_id">
+                <option value="">— None —</option>
+                {% for r in roles %}
+                <option value="{{ r.id }}"
+                  {% if modmail_cfg.get('admin_role_id') | string == r.id | string %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save ModMail Settings</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- How it works -->
+      <div class="glass-card mb-2">
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">ℹ️ How ModMail Works</h3>
+        <ul style="margin:0;padding-left:1.25rem;color:var(--text-secondary);font-size:0.85rem;line-height:1.8;">
+          <li>Users DM the bot to open a support ticket.</li>
+          <li>If a user is in multiple servers with ModMail enabled, they get a <strong>server selector dropdown</strong> so they can choose which staff team to contact.</li>
+          <li>A private thread is created in the configured channel above for each ticket.</li>
+          <li>Staff reply directly in the thread — the user receives their replies as DMs.</li>
+          <li>Use <code style="color:var(--accent-cyan)">/setmodmail #channel</code> in Discord to set the channel, or use this dashboard.</li>
+          <li>Use <code style="color:var(--accent-cyan)">/modmail_reply</code> inside a ticket thread to send a formatted reply.</li>
+          <li>Use <code style="color:var(--accent-cyan)">/closemodmail</code> or the "Close Ticket" button to close a ticket.</li>
+        </ul>
+      </div>
+
+      <!-- Active tickets -->
+      {% if modmail_cfg.get('tickets') %}
+      <div class="glass-card">
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">🎫 Tracked Tickets ({{ modmail_cfg.tickets | length }})</h3>
+        <span class="form-sublabel" style="display:block;margin-bottom:0.75rem;">These are stored ticket thread IDs. Tickets close automatically when the thread is archived.</span>
+        <table class="space-table">
+          <thead>
+            <tr>
+              <th>Ticket Key</th>
+              <th>Thread ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for key, thread_id in modmail_cfg.tickets.items() %}
+            <tr>
+              <td>
+                {% if '_' in key %}
+                  {% set parts = key.split('_') %}
+                  <code style="color:var(--accent-cyan);font-size:0.78rem;">User {{ parts[-1] }}</code>
+                {% else %}
+                  <code style="color:var(--accent-cyan);font-size:0.78rem;">{{ key }}</code>
+                {% endif %}
+              </td>
+              <td><code style="font-size:0.78rem;color:var(--text-muted)">{{ thread_id }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if modmail_cfg.get('banned') %}
+      <div class="glass-card mt-2">
+        <h3 style="font-size:0.95rem;margin-bottom:0.75rem;">🚫 Banned from ModMail ({{ modmail_cfg.banned | length }})</h3>
+        <span class="form-sublabel" style="display:block;margin-bottom:0.75rem;">Use <code style="color:var(--accent-cyan)">/unbanmodmail @user</code> in Discord to unban.</span>
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+          {% for uid in modmail_cfg.banned %}
+          <span style="padding:0.25rem 0.6rem;background:rgba(237,66,69,0.15);border:1px solid rgba(237,66,69,0.35);border-radius:50px;font-size:0.78rem;color:#ed4245;">
+            <@{{ uid }}>
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ═══════════════════════════════════════════ LEVELING ══════════════════ -->
+    <div id="tab-leveling" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-gold">⭐</div>
+        <h2>Leveling</h2>
+      </div>
+
+      {% set lv = leveling_cfg %}
+
+      <div class="glass-card">
+        <form data-api-url="/api/{{ guild.id }}/leveling">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">XP per Message</label>
+              <span class="form-sublabel">Base XP awarded per message.</span>
+              <input class="form-input" type="number" name="xp_per_message" min="1" max="500"
+                     value="{{ lv.get('xp_per_message', 15) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max XP per Message</label>
+              <span class="form-sublabel">Random bonus cap.</span>
+              <input class="form-input" type="number" name="max_xp_per_message" min="1" max="500"
+                     value="{{ lv.get('max_xp_per_message', 25) }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">XP Cooldown (seconds)</label>
+              <span class="form-sublabel">Seconds between XP awards per user.</span>
+              <input class="form-input" type="number" name="xp_cooldown_seconds" min="5" max="3600"
+                     value="{{ lv.get('xp_cooldown_seconds', 60) }}">
+            </div>
+          </div>
+
+          <hr class="space-divider">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Level-Up Announcement</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="levelup_announce"
+                         {% if lv.get('levelup_announce', True) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">Announce when users level up</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Level-Up DM</label>
+              <div class="toggle-wrap mt-1">
+                <label class="toggle">
+                  <input type="checkbox" name="levelup_dm"
+                         {% if lv.get('levelup_dm', False) %}checked{% endif %}>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="toggle-label">DM users when they level up</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Level-Up Channel</label>
+            <span class="form-sublabel">Where level-up messages are posted. Leave empty to use the same channel.</span>
+            <select class="form-select" name="levelup_channel">
+              <option value="">— Same channel —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}"
+                {% if lv.get('levelup_channel') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save Leveling</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ VERIFICATION ══════════════ -->
+    <div id="tab-verification" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-cyan">✅</div>
+        <h2>Verification</h2>
+      </div>
+
+      <div class="glass-card">
+        <form data-api-url="/api/{{ guild.id }}/verification">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Verified Role</label>
+              <span class="form-sublabel">Role given to users after they verify.</span>
+              <select class="form-select" name="verified_role_id">
+                <option value="">— None —</option>
+                {% for r in roles %}
+                <option value="{{ r.id }}"
+                  {% if verif_cfg.get('verified_role_id') | string == r.id | string %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unverified Role</label>
+              <span class="form-sublabel">Role given to users before they verify (restricted access).</span>
+              <select class="form-select" name="unverified_role_id">
+                <option value="">— None —</option>
+                {% for r in roles %}
+                <option value="{{ r.id }}"
+                  {% if verif_cfg.get('unverified_role_id') | string == r.id | string %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Log Channel</label>
+            <span class="form-sublabel">Where verification events are logged.</span>
+            <select class="form-select" name="log_channel_id">
+              <option value="">— None —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}"
+                {% if verif_cfg.get('log_channel_id') | string == c.id | string %}selected{% endif %}>#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary">💾 Save Verification</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Panel post section -->
+      <div class="glass-card mt-2">
+        <div class="section-header" style="margin-bottom:1.25rem;">
+          <div class="section-icon icon-green" style="font-size:1rem;">📨</div>
+          <div>
+            <h3 style="font-size:1rem;">Post Verification Panel</h3>
+            <div class="text-sm text-muted">Sends an embed with a Verify button to a channel of your choice.</div>
+          </div>
+        </div>
+
+        <form id="verif-panel-form">
+          <div class="form-group">
+            <label class="form-label">Post to Channel</label>
+            <select class="form-select" id="vp-channel" required>
+              <option value="">— Select channel —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}">#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Embed Title</label>
+              <input class="form-input" type="text" id="vp-title"
+                     value="🔐 Verify Here" maxlength="256">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Embed Color</label>
+              <div class="flex gap-2 items-center">
+                <input type="color" id="vp-color-picker" value="#3498DB" class="form-input"
+                       oninput="document.getElementById('vp-color-text').value=this.value">
+                <input class="form-input" type="text" id="vp-color-text" value="#3498DB"
+                       placeholder="#3498DB" maxlength="7"
+                       oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value))document.getElementById('vp-color-picker').value=this.value">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Embed Description</label>
+            <textarea class="form-input" id="vp-desc" rows="3"
+                      style="resize:vertical;">Click the button below to verify.</textarea>
+          </div>
+
+          <!-- Live preview -->
+          <div class="form-group">
+            <label class="form-label">Preview</label>
+            <div id="vp-preview" style="border-left:4px solid #3498DB;background:rgba(52,152,219,0.08);border-radius:0 8px 8px 0;padding:1rem 1.25rem;margin-top:0.25rem;">
+              <div id="vp-preview-title" style="font-weight:700;font-size:1rem;margin-bottom:0.4rem;">🔐 Verify Here</div>
+              <div id="vp-preview-desc" style="font-size:0.875rem;color:var(--text-secondary);">Click the button below to verify.</div>
+              <div style="margin-top:0.75rem;">
+                <span style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 1rem;background:#57F287;color:#000;border-radius:4px;font-size:0.85rem;font-weight:600;">✅ Verify</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary" id="vp-submit-btn">🚀 Post Verification Panel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ SELF ROLES ════════════════ -->
+    <div id="tab-selfroles" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-pink">🎭</div>
+        <h2>Self Role Panels</h2>
+      </div>
+
+      <!-- Existing panels -->
+      <div class="glass-card mb-2" id="sr-panels-card">
+        <div class="flex items-center justify-between mb-2">
+          <h3 style="font-size:1rem;">Active Panels</h3>
+          <span id="sr-panel-count" class="dev-badge badge-info">Loading…</span>
+        </div>
+        <div id="sr-panels-list">
+          <div class="text-muted text-sm" style="text-align:center;padding:1.5rem;">Loading panels…</div>
+        </div>
+      </div>
+
+      <!-- Create new panel -->
+      <div class="glass-card">
+        <h3 style="font-size:1rem;margin-bottom:1.25rem;">➕ Create New Panel</h3>
+        <form id="sr-create-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Panel Title</label>
+              <input class="form-input" type="text" id="sr-title" placeholder="e.g. Choose Your Roles" maxlength="256" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Type</label>
+              <select class="form-select" id="sr-type">
+                <option value="dropdown">Dropdown (multi-select)</option>
+                <option value="buttons">Buttons (toggle)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input class="form-input" type="text" id="sr-desc" placeholder="Optional description shown in the embed" maxlength="512">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Post to Channel</label>
+            <select class="form-select" id="sr-channel" required>
+              <option value="">— Select channel —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}">#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Roles to Include</label>
+            <span class="form-sublabel">Select all roles users should be able to self-assign.</span>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;padding:0.6rem;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:8px;max-height:200px;overflow-y:auto;" id="sr-roles-grid">
+              {% for r in roles %}
+              <label style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.7rem;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);border-radius:50px;cursor:pointer;font-size:0.8rem;user-select:none;">
+                <input type="checkbox" value="{{ r.id }}" data-role-name="{{ r.name }}"
+                       style="accent-color:var(--accent-purple);">
+                {{ r.name }}
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <button type="submit" class="btn btn-primary" id="sr-submit-btn">🚀 Create &amp; Post Panel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ GLOBAL CHAT ═══════════════ -->
+    <div id="tab-globalchat" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-blue">🌐</div>
+        <h2>Global Chat Bridge</h2>
+      </div>
+
+      <div class="glass-card mb-2">
+        <p class="text-muted text-sm" style="margin-bottom:1rem;">
+          Linked channels relay messages to all other linked channels across every server.
+          Use <code style="color:var(--accent-cyan)">/globalchat link</code> inside Discord to add a channel.
+        </p>
+
+        {% if gc_channels %}
+        <table class="space-table">
+          <thead>
+            <tr>
+              <th>Channel ID</th>
+              <th>Channel Name</th>
+              <th>Webhook Set</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ch in gc_channels %}
+            <tr>
+              <td><code style="color:var(--accent-cyan)">{{ ch.channel_id }}</code></td>
+              <td>#{{ ch.get('channel_name', '?') }}</td>
+              <td>{% if ch.get('webhook_url') %}✅{% else %}❌{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:2rem;">
+          <div style="font-size:2rem;margin-bottom:0.5rem;">🔭</div>
+          <p class="text-muted text-sm">No channels from this server are linked yet.</p>
+          <p class="text-sm mt-1">Use <code style="color:var(--accent-cyan)">/globalchat link</code> in a channel to add it.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:0.95rem;margin-bottom:0.5rem;">Network Overview</h3>
+        <p class="text-muted text-sm" id="gc_total_loading">Loading network size…</p>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ LOGGING ═════════════════ -->
+    <div id="tab-logging" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-cyan">📋</div>
+        <h2>Logging</h2>
+      </div>
+      <form id="logging-form">
+        <div class="glass-card mb-2">
+          <h3 style="font-size:1rem;margin-bottom:1.25rem;">Log Channels</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">🔨 Mod Log</label>
+              <select class="form-select" id="log-modlog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('modlog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">💬 Message Log</label>
+              <select class="form-select" id="log-messagelog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('messagelog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">🎤 VC Log</label>
+              <select class="form-select" id="log-vclog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('vclog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">⚙️ Server Log</label>
+              <select class="form-select" id="log-serverlog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('serverlog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">✅ Join Log</label>
+              <select class="form-select" id="log-joinlog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('joinlog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">❌ Leave Log</label>
+              <select class="form-select" id="log-leavelog">
+                <option value="">— Not set —</option>
+                {% for c in channels %}<option value="{{ c.id }}" {% if logging_cfg.get('leavelog')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card mb-2">
+          <h3 style="font-size:1rem;margin-bottom:1rem;">Filters</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;">
+                <input type="checkbox" id="log-ignore-bots-mod" {% if logging_cfg.get('modlog_ignore_bots', True) %}checked{% endif %} style="accent-color:var(--accent-cyan);width:1rem;height:1rem;">
+                <span>Ignore bots in Mod Log</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;">
+                <input type="checkbox" id="log-ignore-bots-msg" {% if logging_cfg.get('messagelog_ignore_bots', True) %}checked{% endif %} style="accent-color:var(--accent-cyan);width:1rem;height:1rem;">
+                <span>Ignore bots in Message Log</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card mb-2">
+          <h3 style="font-size:1rem;margin-bottom:1rem;">Event Categories</h3>
+          <p class="text-muted text-sm mb-2">Toggle which events get logged.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.5rem;">
+            {% set cats = [
+              ('message_delete','Message Delete'),('message_edit','Message Edit'),
+              ('member_join','Member Join'),('member_leave','Member Leave'),
+              ('member_update','Member Update'),('role_create','Role Create'),
+              ('role_delete','Role Delete'),('role_update','Role Update'),
+              ('channel_create','Channel Create'),('channel_delete','Channel Delete'),
+              ('channel_update','Channel Update'),('voice_join','Voice Join'),
+              ('voice_leave','Voice Leave'),('voice_move','Voice Move'),
+              ('emoji_update','Emoji Update'),('sticker_update','Sticker Update'),
+              ('guild_update','Server Update'),('invite_create','Invite Create'),
+              ('invite_delete','Invite Delete'),('ban','Ban'),('unban','Unban')
+            ] %}
+            {% for key, label in cats %}
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;padding:0.4rem 0.6rem;background:rgba(255,255,255,0.03);border-radius:6px;">
+              <input type="checkbox" class="log-cat-cb" data-cat="{{ key }}"
+                     {% if logging_cfg.get('categories', {}).get(key, True) %}checked{% endif %}
+                     style="accent-color:var(--accent-cyan);width:0.9rem;height:0.9rem;">
+              <span style="font-size:0.85rem;">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <button type="submit" class="btn btn-primary" id="log-save-btn">💾 Save Logging Settings</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ PREFIX ════════════════════ -->
+    <div id="tab-prefix" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-purple">⌨️</div>
+        <h2>Command Prefix</h2>
+      </div>
+      <div class="glass-card">
+        <p class="text-muted text-sm mb-2">Set the prefix used for text commands in this server. Max 10 characters.</p>
+        <div class="form-group" style="max-width:300px;">
+          <label class="form-label">Prefix</label>
+          <input class="form-input" type="text" id="prefix-input" value="{{ current_prefix }}" maxlength="10" placeholder="!">
+        </div>
+        <div class="mt-2" style="display:flex;gap:0.75rem;align-items:center;">
+          <button class="btn btn-primary" id="prefix-save-btn" onclick="savePrefix()">💾 Save Prefix</button>
+          <button class="btn btn-secondary" id="prefix-reset-btn" onclick="resetPrefix()">↩ Reset to Default (!)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ VC MANAGER ═══════════════ -->
+    <div id="tab-vcmanager" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-blue">🎤</div>
+        <h2>VC Manager</h2>
+      </div>
+
+      <div class="glass-card mb-2">
+        <h3 style="font-size:1rem;margin-bottom:0.75rem;">Current Setup</h3>
+        <p class="text-muted text-sm mb-2">These channels are configured by the bot. Run <code style="color:var(--accent-cyan)">/voicemaster</code> in Discord to set up or change channels.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Join-to-Create Channel</label>
+            <div class="form-input" style="background:rgba(255,255,255,0.03);color:var(--accent-cyan);">
+              {% if vcmanager_cfg.get('join_to_create_channel') %}
+                🎤 ID: {{ vcmanager_cfg.join_to_create_channel }}
+              {% else %}Not configured{% endif %}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interface Channel</label>
+            <div class="form-input" style="background:rgba(255,255,255,0.03);color:var(--accent-cyan);">
+              {% if vcmanager_cfg.get('interface_channel') %}
+                📝 ID: {{ vcmanager_cfg.interface_channel }}
+              {% else %}Not configured{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <div class="form-input" style="background:rgba(255,255,255,0.03);color:var(--text-muted);">
+            {% if vcmanager_cfg.get('category') %}📁 ID: {{ vcmanager_cfg.category }}{% else %}None (root level){% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:1rem;margin-bottom:1.25rem;">Default Channel Settings</h3>
+        <form id="vcm-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Default Channel Name</label>
+              <span class="form-sublabel">Use <code>{user.name}</code> as a placeholder.</span>
+              <input class="form-input" type="text" id="vcm-name" value="{{ vcmanager_cfg.get('default_name') or "{user.name}'s channel" }}" maxlength="100">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Default User Limit</label>
+              <span class="form-sublabel">0 = unlimited</span>
+              <input class="form-input" type="number" id="vcm-limit" value="{{ vcmanager_cfg.get('default_limit', 0) }}" min="0" max="99">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Default Bitrate (kbps)</label>
+              <input class="form-input" type="number" id="vcm-bitrate" value="{{ vcmanager_cfg.get('default_bitrate', 64) }}" min="8" max="384">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Required Role (optional)</label>
+              <span class="form-sublabel">Only members with this role can create VCs.</span>
+              <select class="form-select" id="vcm-role">
+                <option value="">— No restriction —</option>
+                {% for r in roles %}<option value="{{ r.id }}" {% if vcmanager_cfg.get('role')|string == r.id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="vcm-save-btn">💾 Save VC Settings</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ SERVER TRACKER ════════════ -->
+    <div id="tab-servertracker" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-gold">📈</div>
+        <h2>Server Tracker</h2>
+      </div>
+      <div class="glass-card mb-2">
+        <p class="text-muted text-sm mb-2">
+          Stat channels show live server statistics as voice channel names. Run <code style="color:var(--accent-cyan)">/setuptrackers</code> in Discord to create the channels. You can edit the format strings here.
+        </p>
+        <p class="text-muted text-sm">Available variables: <code>{members}</code> <code>{boosters}</code> <code>{online}</code> <code>{bots}</code> <code>{text_channels}</code> <code>{voice_channels}</code></p>
+      </div>
+      <form id="tracker-form">
+        {% set tracker_stats = tracker_cfg.get('stats', {}) %}
+        {% set stat_info = [
+          ('members','Members','👥'),('boosters','Boosters','💎'),
+          ('online','Online','🟢'),('bots','Bots','🤖'),
+          ('text','Text Channels','💬'),('voice','Voice Channels','🎤')
+        ] %}
+        {% for key, label, icon in stat_info %}
+        {% set stat = tracker_stats.get(key, {}) %}
+        <div class="glass-card mb-2">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+            <h3 style="font-size:0.95rem;">{{ icon }} {{ label }}</h3>
+            {% if stat.get('channel_id') %}
+              <span class="dev-badge badge-success">Active — ID: {{ stat.channel_id }}</span>
+            {% else %}
+              <span class="dev-badge badge-warning">No channel set</span>
+            {% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Format String</label>
+            <input class="form-input tracker-format" data-stat="{{ key }}" type="text"
+                   value="{{ stat.get('format', label + ': {' + key + '}') }}" maxlength="100">
+          </div>
+        </div>
+        {% endfor %}
+        <div class="glass-card">
+          <button type="submit" class="btn btn-primary" id="tracker-save-btn">💾 Save Format Strings</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ SOCIAL NOTIFIER ══════════ -->
+    <div id="tab-socialnotifier" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-red">🔔</div>
+        <h2>Social Notifier</h2>
+      </div>
+      <form id="notif-form">
+        <div class="glass-card mb-2">
+          <h3 style="font-size:1rem;margin-bottom:1rem;">Notification Channel</h3>
+          <div class="form-group">
+            <label class="form-label">Default Channel</label>
+            <span class="form-sublabel">Social notifications will be posted here.</span>
+            <select class="form-select" id="notif-channel">
+              <option value="">— Not set —</option>
+              {% for c in channels %}
+              <option value="{{ c.id }}" {% if notif_cfg.get('channels', {}).get('default')|string == c.id %}selected{% endif %}>#{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="glass-card mb-2">
+          <h3 style="font-size:1rem;margin-bottom:1rem;">YouTube Accounts</h3>
+          <p class="text-muted text-sm mb-2">Enter one YouTube channel URL per line.</p>
+          <div class="form-group">
+            <textarea class="form-input" id="notif-youtube" rows="5" placeholder="https://www.youtube.com/@YourChannel"
+              style="font-family:monospace;font-size:0.85rem;">{{ notif_cfg.get('accounts', {}).get('youtube.com', []) | join('\n') }}</textarea>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <button type="submit" class="btn btn-primary" id="notif-save-btn">💾 Save Notifier Settings</button>
+        </div>
+      </form>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Load global chat network size
+fetch('/api/{{ guild.id }}/globalchat')
+  .then(r => r.json())
+  .then(data => {
+    const el = document.getElementById('gc_total_loading');
+    if (el) el.textContent = Object.keys(data).length + ' channel(s) from this server linked.';
+  }).catch(() => {});
+
+// Wire the greetings form to send a combined payload
+const greetForm = document.getElementById('greetings_form');
+if (greetForm) {
+  greetForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = greetForm.querySelector('[type=submit]');
+    const fd = new FormData(greetForm);
+
+    const payload = {
+      welcome: {
+        enabled: document.getElementById('wc_enabled').checked,
+        channel: fd.get('welcome_channel') || null,
+        dm_enabled: fd.get('welcome_dm_enabled') === 'on',
+        embed_title: fd.get('welcome_embed_title'),
+        embed_description: fd.get('welcome_embed_description'),
+        embed_footer: fd.get('welcome_embed_footer'),
+        embed_color: fd.get('welcome_embed_color'),
+        auto_roles: (() => {
+          try { return JSON.parse(greetForm.querySelector('[name=welcome_auto_roles]')?.value || '[]'); }
+          catch { return []; }
+        })(),
+      },
+      goodbye: {
+        enabled: fd.get('goodbye_enabled') === 'on',
+        channel: fd.get('goodbye_channel') || null,
+        embed_title: fd.get('goodbye_embed_title'),
+        embed_description: fd.get('goodbye_embed_description'),
+      }
+    };
+    await apiSave('/api/{{ guild.id }}/greetings', payload, btn);
+  });
+}
+
+// Welcome toggle label
+const wcEnabled = document.getElementById('wc_enabled');
+const wcLabel   = document.getElementById('wc_enabled_label');
+if (wcEnabled && wcLabel) {
+  wcEnabled.addEventListener('change', () => {
+    wcLabel.textContent = wcEnabled.checked ? 'Enabled' : 'Disabled';
+  });
+}
+
+// ── Verification panel preview & post ────────────────────────────────────────
+(function() {
+  const form     = document.getElementById('verif-panel-form');
+  if (!form) return;
+
+  const titleEl  = document.getElementById('vp-title');
+  const descEl   = document.getElementById('vp-desc');
+  const colorEl  = document.getElementById('vp-color-picker');
+
+  function updatePreview() {
+    document.getElementById('vp-preview-title').textContent = titleEl.value || '🔐 Verify Here';
+    document.getElementById('vp-preview-desc').textContent  = descEl.value  || '';
+    document.getElementById('vp-preview').style.borderLeftColor = colorEl.value;
+    document.getElementById('vp-preview').style.background =
+      colorEl.value + '18'; // ~10% opacity hex trick
+  }
+
+  [titleEl, descEl, colorEl].forEach(el => el?.addEventListener('input', updatePreview));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('vp-submit-btn');
+    const channelId = document.getElementById('vp-channel').value;
+    if (!channelId) return Toast.error('Please select a channel.');
+
+    const label = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '⏳ Posting…';
+    try {
+      const resp = await fetch(`/api/{{ guild.id }}/verification/panel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel_id:  channelId,
+          title:       titleEl.value.trim() || '🔐 Verify Here',
+          description: descEl.value.trim()  || 'Click the button below to verify.',
+          color:       document.getElementById('vp-color-text').value || '#3498DB',
+        }),
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok) {
+        Toast.success('Verification panel posted to Discord!');
+      } else {
+        Toast.error(json.error || 'Failed to post panel.');
+      }
+    } catch (err) {
+      Toast.error('Network error: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = label;
+    }
+  });
+})();
+
+// ── Self Roles ────────────────────────────────────────────────────────────────
+const GUILD_ID = '{{ guild.id }}';
+
+async function loadPanels() {
+  const list  = document.getElementById('sr-panels-list');
+  const count = document.getElementById('sr-panel-count');
+  try {
+    const resp = await fetch(`/api/${GUILD_ID}/selfroles`);
+    const panels = await resp.json();
+    const entries = Object.entries(panels);
+    count.textContent = `${entries.length} panel(s)`;
+
+    if (!entries.length) {
+      list.innerHTML = '<div class="text-muted text-sm" style="text-align:center;padding:1.5rem;">No panels yet — create one below.</div>';
+      return;
+    }
+
+    list.innerHTML = `
+      <table class="space-table">
+        <thead><tr><th>Title</th><th>Type</th><th>Roles</th><th>Channel</th><th></th></tr></thead>
+        <tbody>
+          ${entries.map(([pid, p]) => `
+            <tr id="panel-row-${pid}">
+              <td><strong>${p.title}</strong></td>
+              <td><span class="dev-badge badge-info">${p.type}</span></td>
+              <td>${(p.roles||[]).length} role(s)</td>
+              <td>${p.channel_id ? `<code style="font-size:0.75rem;color:var(--accent-cyan)">#${p.channel_id}</code>` : '—'}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" onclick="deletePanel('${pid}')">🗑 Delete</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) {
+    list.innerHTML = '<div class="text-muted text-sm" style="text-align:center;padding:1rem;">Failed to load panels.</div>';
+  }
+}
+
+async function deletePanel(panelId) {
+  if (!confirm('Delete this panel? The Discord message will also be removed.')) return;
+  const resp = await fetch(`/api/${GUILD_ID}/selfroles/${panelId}`, { method: 'DELETE' });
+  const json = await resp.json();
+  if (json.ok) {
+    Toast.success('Panel deleted.');
+    document.getElementById(`panel-row-${panelId}`)?.remove();
+    loadPanels();
+  } else {
+    Toast.error(json.error || 'Delete failed.');
+  }
+}
+
+const srForm = document.getElementById('sr-create-form');
+if (srForm) {
+  srForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('sr-submit-btn');
+    const title     = document.getElementById('sr-title').value.trim();
+    const type      = document.getElementById('sr-type').value;
+    const desc      = document.getElementById('sr-desc').value.trim();
+    const channelId = document.getElementById('sr-channel').value;
+    const roleIds   = [...document.querySelectorAll('#sr-roles-grid input:checked')].map(cb => cb.value);
+
+    if (!title)     return Toast.error('Panel title is required.');
+    if (!channelId) return Toast.error('Please select a channel.');
+    if (!roleIds.length) return Toast.error('Select at least one role.');
+
+    const label = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '⏳ Creating…';
+    try {
+      const resp = await fetch(`/api/${GUILD_ID}/selfroles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, type, description: desc, channel_id: channelId, role_ids: roleIds }),
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok) {
+        Toast.success('Panel created and posted to Discord!');
+        srForm.reset();
+        loadPanels();
+      } else {
+        Toast.error(json.error || 'Failed to create panel.');
+      }
+    } catch (err) {
+      Toast.error('Network error: ' + err.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = label;
+    }
+  });
+
+  // Load panels when the tab is opened
+  document.querySelectorAll('[data-tab-target="selfroles"]').forEach(btn => {
+    btn.addEventListener('click', loadPanels);
+  });
+  // Also load if already on the tab
+  if (location.hash === '#selfroles') loadPanels();
+}
+
+// ── Logging ────────────────────────────────────────────────────────────────────
+const logForm = document.getElementById('logging-form');
+if (logForm) {
+  logForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('log-save-btn');
+    const categories = {};
+    document.querySelectorAll('.log-cat-cb').forEach(cb => {
+      categories[cb.dataset.cat] = cb.checked;
+    });
+    const payload = {
+      modlog:     document.getElementById('log-modlog').value || null,
+      messagelog: document.getElementById('log-messagelog').value || null,
+      vclog:      document.getElementById('log-vclog').value || null,
+      serverlog:  document.getElementById('log-serverlog').value || null,
+      joinlog:    document.getElementById('log-joinlog').value || null,
+      leavelog:   document.getElementById('log-leavelog').value || null,
+      modlog_ignore_bots:     document.getElementById('log-ignore-bots-mod').checked,
+      messagelog_ignore_bots: document.getElementById('log-ignore-bots-msg').checked,
+      categories,
+    };
+    await apiSave(`/api/${GUILD_ID}/logging`, payload, btn);
+  });
+}
+
+// ── Prefix ─────────────────────────────────────────────────────────────────────
+async function savePrefix() {
+  const btn = document.getElementById('prefix-save-btn');
+  const prefix = document.getElementById('prefix-input').value.trim() || '!';
+  await apiSave(`/api/${GUILD_ID}/prefix`, { prefix }, btn);
+}
+async function resetPrefix() {
+  document.getElementById('prefix-input').value = '!';
+  await savePrefix();
+}
+
+// ── VC Manager ─────────────────────────────────────────────────────────────────
+const vcmForm = document.getElementById('vcm-form');
+if (vcmForm) {
+  vcmForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('vcm-save-btn');
+    const payload = {
+      default_name:    document.getElementById('vcm-name').value.trim(),
+      default_limit:   parseInt(document.getElementById('vcm-limit').value) || 0,
+      default_bitrate: parseInt(document.getElementById('vcm-bitrate').value) || 64,
+      role:            document.getElementById('vcm-role').value || null,
+    };
+    await apiSave(`/api/${GUILD_ID}/vcmanager`, payload, btn);
+  });
+}
+
+// ── Server Tracker ─────────────────────────────────────────────────────────────
+const trackerForm = document.getElementById('tracker-form');
+if (trackerForm) {
+  trackerForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('tracker-save-btn');
+    const stats = {};
+    document.querySelectorAll('.tracker-format').forEach(el => {
+      stats[el.dataset.stat] = { format: el.value.trim() };
+    });
+    await apiSave(`/api/${GUILD_ID}/servertracker`, { stats }, btn);
+  });
+}
+
+// ── Social Notifier ────────────────────────────────────────────────────────────
+const notifForm = document.getElementById('notif-form');
+if (notifForm) {
+  notifForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('notif-save-btn');
+    const raw = document.getElementById('notif-youtube').value;
+    const accounts = raw.split('\n').map(s => s.trim()).filter(Boolean);
+    const payload = {
+      default_channel:  document.getElementById('notif-channel').value || null,
+      youtube_accounts: accounts,
+    };
+    await apiSave(`/api/${GUILD_ID}/socialnotifier`, payload, btn);
+  });
+}
+</script>
+{% endblock %}

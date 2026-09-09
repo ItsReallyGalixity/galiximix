@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Galiximix{% endblock %}
+
+{% block body %}
+<div class="layout">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <a href="{{ url_for('index') }}" class="topbar-logo">
+      <img class="logo-icon" src="{{ url_for('static', filename='img/pfp.webp') }}" alt="Galiximix">
+      <span class="logo-text">Galiximix</span>
+    </a>
+    <div class="topbar-spacer"></div>
+    {% if user %}
+    <a href="{{ url_for('dashboard') }}" class="topbar-user">
+      {% if user.avatar %}
+      <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=64"
+           onerror="this.style.display='none'">
+      {% endif %}
+      <span>{{ user.username }}</span>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="topbar-logout">Logout</a>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div style="padding:0 1.25rem 1rem;">
+      <div class="text-muted text-sm mb-1">Navigation</div>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="sidebar-item active">
+      <span class="item-icon">🏠</span> My Servers
+    </a>
+    {% if user and user.id | int in [1482252830407528502, 1511833091717464176] %}
+    <div class="sidebar-section-title">Developer</div>
+    <a href="{{ url_for('dev') }}" class="sidebar-item">
+      <span class="item-icon">⚙️</span> Dev Panel
+    </a>
+    {% endif %}
+  </nav>
+
+  <!-- Main -->
+  <main class="main-content">
+
+    <!-- Welcome Banner -->
+    <div class="dash-welcome">
+      <div class="dash-welcome-left">
+        <div class="dash-welcome-avatar">
+          {% if user.avatar %}
+          <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=128"
+               onerror="this.style.display='none'">
+          {% endif %}
+        </div>
+        <div>
+          <h2 class="dash-welcome-title">Welcome back, <span class="gradient-text">{{ user.global_name }}</span></h2>
+          <p class="dash-welcome-sub">Managing your Discord servers from mission control</p>
+        </div>
+      </div>
+      {% set active_count = namespace(n=0) %}
+      {% for g in guilds %}{% if g.id in bot_guild_ids %}{% set active_count.n = active_count.n + 1 %}{% endif %}{% endfor %}
+      <div class="dash-stats-row">
+        <div class="dash-stat-pill">
+          <span class="dash-stat-num">{{ guilds | length }}</span>
+          <span class="dash-stat-lbl">Servers</span>
+        </div>
+        <div class="dash-stat-pill">
+          <span class="dash-stat-num" style="color:#10b981;">{{ active_count.n }}</span>
+          <span class="dash-stat-lbl">Active</span>
+        </div>
+        <div class="dash-stat-pill">
+          <span class="dash-stat-num" style="color:#60a5fa;">{{ guilds | length - active_count.n }}</span>
+          <span class="dash-stat-lbl">Invite</span>
+        </div>
+      </div>
+    </div>
+
+    {% if guilds %}
+
+    {# Split guilds into active (bot present) and invite #}
+    {% set active_guilds = [] %}
+    {% set invite_guilds = [] %}
+    {% for g in guilds %}
+      {% if g.id in bot_guild_ids %}
+        {% set _ = active_guilds.append(g) %}
+      {% else %}
+        {% set _ = invite_guilds.append(g) %}
+      {% endif %}
+    {% endfor %}
+
+    {% if active_guilds %}
+    <div class="dash-section-header">
+      <span class="dash-section-dot dot-active"></span>
+      Active Servers
+      <span class="dash-section-count">{{ active_guilds | length }}</span>
+    </div>
+    <div class="guild-grid">
+      {% for guild in active_guilds %}
+      <a href="{{ url_for('server', guild_id=guild.id) }}" class="guild-card guild-card-active">
+        <div class="guild-card-shine"></div>
+        {% if guild.icon %}
+        <img class="guild-icon"
+             src="https://cdn.discordapp.com/icons/{{ guild.id }}/{{ guild.icon }}.png?size=128"
+             onerror="this.outerHTML='<div class=\'guild-icon-placeholder\'>{{ guild.name[0] }}</div>'">
+        {% else %}
+        <div class="guild-icon-placeholder">{{ guild.name[0] }}</div>
+        {% endif %}
+        <div class="guild-name">{{ guild.name }}</div>
+        <div class="guild-badge guild-badge-active">⚙️ Configure</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if invite_guilds %}
+    <div class="dash-section-header" {% if active_guilds %}style="margin-top:2.5rem;"{% endif %}>
+      <span class="dash-section-dot dot-invite"></span>
+      Invite Bot
+      <span class="dash-section-count">{{ invite_guilds | length }}</span>
+    </div>
+    <div class="guild-grid">
+      {% for guild in invite_guilds %}
+      <a href="https://discord.com/oauth2/authorize?client_id={{ client_id }}&permissions=8&scope=bot+applications.commands&guild_id={{ guild.id }}"
+         target="_blank" class="guild-card guild-card-invite">
+        <div class="guild-card-shine"></div>
+        {% if guild.icon %}
+        <img class="guild-icon"
+             src="https://cdn.discordapp.com/icons/{{ guild.id }}/{{ guild.icon }}.png?size=128"
+             onerror="this.outerHTML='<div class=\'guild-icon-placeholder\' style=\'opacity:0.4;filter:grayscale(60%)\'>{{ guild.name[0] }}</div>'"
+             style="opacity:0.4;filter:grayscale(60%);">
+        {% else %}
+        <div class="guild-icon-placeholder" style="opacity:0.4;filter:grayscale(60%);">{{ guild.name[0] }}</div>
+        {% endif %}
+        <div class="guild-name" style="opacity:0.65;">{{ guild.name }}</div>
+        <div class="guild-badge guild-badge-invite">➕ Invite Bot</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="glass-card" style="text-align:center;padding:4rem 2rem;">
+      <div style="font-size:3.5rem;margin-bottom:1rem;">🔭</div>
+      <h3 style="margin-bottom:0.5rem;">No servers found</h3>
+      <p class="text-muted text-sm" style="margin-bottom:1.5rem;">
+        Make sure the bot is in your server and you have Manage Server permission.
+      </p>
+      <a href="https://discord.com/oauth2/authorize?client_id={{ client_id }}&permissions=8&scope=bot%20applications.commands"
+         class="btn btn-primary" target="_blank">Invite Galiximix</a>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}

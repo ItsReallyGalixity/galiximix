@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Dev Panel — Galiximix{% endblock %}
+
+{% block body %}
+<div class="layout">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <a href="{{ url_for('index') }}" class="topbar-logo">
+      <img class="logo-icon" src="{{ url_for('static', filename='img/pfp.webp') }}" alt="Galiximix">
+      <span class="logo-text">Galiximix</span>
+    </a>
+    <span class="dev-badge badge-dev" style="margin-left:0.5rem;">⚙️ DEV</span>
+    <div class="topbar-spacer"></div>
+    <a href="{{ url_for('dashboard') }}" class="topbar-user">
+      <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=64"
+           onerror="this.style.display='none'">
+      <span>{{ user.username }}</span>
+    </a>
+    <a href="{{ url_for('logout') }}" class="topbar-logout">Logout</a>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-section-title">Dev Panel</div>
+    <button class="sidebar-item" data-tab-target="stats">
+      <span class="item-icon">📊</span> Bot Stats
+    </button>
+    <button class="sidebar-item" data-tab-target="extensions">
+      <span class="item-icon">🧩</span> Extensions
+    </button>
+    <button class="sidebar-item" data-tab-target="bugs">
+      <span class="item-icon">🐛</span> Bug Reports
+    </button>
+    <button class="sidebar-item" data-tab-target="appsetup">
+      <span class="item-icon">🔧</span> App Setup
+    </button>
+
+    <div class="sidebar-section-title">Navigation</div>
+    <a href="{{ url_for('bot_client') }}" class="sidebar-item">
+      <span class="item-icon">🤖</span> Bot Client
+    </a>
+    <a href="{{ url_for('dashboard') }}" class="sidebar-item">
+      <span class="item-icon">←</span> All Servers
+    </a>
+  </nav>
+
+  <!-- Main -->
+  <main class="main-content">
+
+    <!-- ════ STATS ════ -->
+    <div id="tab-stats" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-cyan">📊</div>
+        <h2>Bot Statistics</h2>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ guild_count }}</div>
+          <div class="stat-label">Active Guilds</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ server_dir_count }}</div>
+          <div class="stat-label">Configured Servers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ extensions | length }}</div>
+          <div class="stat-label">Extensions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value gradient-text">{{ bugs | length }}</div>
+          <div class="stat-label">Bug Reports</div>
+        </div>
+      </div>
+
+      <div class="glass-card mt-2">
+        <h3 style="font-size:1rem;margin-bottom:0.75rem;">System Info</h3>
+        <table class="space-table">
+          <tr><td>Dashboard</td><td><span class="dev-badge badge-loaded">● Online</span></td></tr>
+          <tr><td>Bot Framework</td><td>disnake</td></tr>
+          <tr><td>Dashboard Framework</td><td>Flask</td></tr>
+          <tr><td>Data Format</td><td>JSON (file-based)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ EXTENSIONS ════ -->
+    <div id="tab-extensions" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-blue">🧩</div>
+        <h2>Loaded Extensions</h2>
+      </div>
+
+      <div class="glass-card">
+        <p class="text-muted text-sm mb-2">
+          Extensions are auto-loaded from <code style="color:var(--accent-cyan)">modules/</code> on bot start.
+          Reload extensions using <code style="color:var(--accent-cyan)">/reload</code> in Discord.
+        </p>
+        <table class="space-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Extension</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ext in extensions | sort %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td><code style="color:var(--accent-cyan)">modules.{{ ext }}</code></td>
+              <td><span class="dev-badge badge-loaded">✓ Tracked</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════ BUG REPORTS ════ -->
+    <div id="tab-bugs" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-red">🐛</div>
+        <h2>Bug Reports</h2>
+      </div>
+
+      {% if bugs %}
+      <div class="glass-card">
+        <table class="space-table">
+          <thead>
+            <tr>
+              <th>Guild ID</th>
+              <th>User ID</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bug in bugs %}
+            <tr>
+              <td><code style="color:var(--text-muted);font-size:0.75rem;">{{ bug.guild_id }}</code></td>
+              <td><code style="color:var(--text-muted);font-size:0.75rem;">{{ bug.user }}</code></td>
+              <td>{{ bug.desc }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="glass-card" style="text-align:center;padding:3rem;">
+        <div style="font-size:2.5rem;margin-bottom:0.75rem;">✨</div>
+        <h3>No bug reports</h3>
+        <p class="text-muted text-sm mt-1">All clear! No reports submitted yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ════ APP SETUP ════ -->
+    <div id="tab-appsetup" class="tab-pane">
+      <div class="section-header">
+        <div class="section-icon icon-purple">🔧</div>
+        <h2>App Installation Setup</h2>
+      </div>
+
+      <div class="glass-card mb-2">
+        <h3 style="font-size:1rem;margin-bottom:0.5rem;">Current Application Info</h3>
+        <p class="text-muted text-sm mb-2">Fetches live data from Discord's API using your bot token.</p>
+        <button class="btn btn-secondary" id="fetch-app-btn" onclick="fetchAppInfo()">🔍 Fetch App Info</button>
+        <div id="app-info-result" style="margin-top:1rem;"></div>
+      </div>
+
+      <div class="glass-card mb-2">
+        <h3 style="font-size:1rem;margin-bottom:0.75rem;">Auto-Configure Installation</h3>
+        <p class="text-muted text-sm mb-2">
+          This sets your app's <strong>install_params</strong> (scopes + permissions) via the Discord API so the in-app
+          "Add App" button works correctly. Bot must not be verified to use this endpoint.
+        </p>
+
+        <div class="form-group mb-2">
+          <label class="form-label">Bot Permissions</label>
+          <span class="form-sublabel">Select the permissions your bot needs. These appear in the invite prompt.</span>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0.4rem;margin-top:0.5rem;">
+            {% set perms = [
+              ('Administrator','8'),
+              ('Manage Server','32'),
+              ('Manage Roles','268435456'),
+              ('Manage Channels','16'),
+              ('Kick Members','2'),
+              ('Ban Members','4'),
+              ('Manage Messages','8192'),
+              ('Read Messages','1024'),
+              ('Send Messages','2048'),
+              ('Embed Links','16384'),
+              ('Attach Files','32768'),
+              ('Read Message History','65536'),
+              ('Mention Everyone','131072'),
+              ('Connect (Voice)','1048576'),
+              ('Speak (Voice)','2097152'),
+              ('Move Members','16777216'),
+              ('Use Slash Commands','2147483648'),
+            ] %}
+            {% for label, bit in perms %}
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;padding:0.35rem 0.6rem;background:rgba(255,255,255,0.03);border-radius:6px;font-size:0.82rem;">
+              <input type="checkbox" class="perm-cb" data-bit="{{ bit }}"
+                     {% if label == 'Read Messages' or label == 'Send Messages' or label == 'Embed Links' or label == 'Use Slash Commands' or label == 'Connect (Voice)' or label == 'Speak (Voice)' %}checked{% endif %}
+                     style="accent-color:var(--accent-purple);width:0.85rem;height:0.85rem;">
+              {{ label }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label">Scopes</label>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.25rem;">
+            <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.85rem;">
+              <input type="checkbox" id="scope-bot" checked style="accent-color:var(--accent-purple);">
+              <code>bot</code>
+            </label>
+            <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-size:0.85rem;">
+              <input type="checkbox" id="scope-slash" checked style="accent-color:var(--accent-purple);">
+              <code>applications.commands</code>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="setup-install-btn" onclick="setupInstallation()">🚀 Apply Installation Config</button>
+        <div id="setup-result" style="margin-top:1rem;"></div>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size:0.95rem;margin-bottom:0.5rem;">What this does</h3>
+        <ul class="text-muted text-sm" style="padding-left:1.25rem;line-height:1.9;">
+          <li>Calls <code>PATCH /applications/@me</code> with <code>install_params</code></li>
+          <li>Sets the selected scopes and computed permissions integer</li>
+          <li>Enables the "Add App" in-app invite flow for your bot</li>
+          <li>Does <strong>not</strong> change Public Bot, verification status, or redirect URIs</li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+{% block scripts %}
+<script>
+async function fetchAppInfo() {
+  const btn = document.getElementById('fetch-app-btn');
+  const out = document.getElementById('app-info-result');
+  btn.disabled = true; btn.textContent = '⏳ Fetching…';
+  try {
+    const resp = await fetch('/api/dev/app-info');
+    const data = await resp.json();
+    if (resp.ok) {
+      const ip = data.install_params;
+      out.innerHTML = `
+        <table class="space-table" style="margin-top:0.5rem;">
+          <tr><td class="text-muted">App ID</td><td><code>${data.id}</code></td></tr>
+          <tr><td class="text-muted">Name</td><td>${data.name}</td></tr>
+          <tr><td class="text-muted">Public</td><td>${data.bot_public ? '✅ Yes' : '❌ No'}</td></tr>
+          <tr><td class="text-muted">Install Scopes</td><td><code>${ip ? ip.scopes.join(', ') : 'Not set'}</code></td></tr>
+          <tr><td class="text-muted">Install Permissions</td><td><code>${ip ? ip.permissions : 'Not set'}</code></td></tr>
+          <tr><td class="text-muted">Flags</td><td><code>${data.flags ?? 0}</code></td></tr>
+        </table>`;
+    } else {
+      out.innerHTML = `<p style="color:var(--accent-red)">Error: ${data.error}</p>`;
+    }
+  } catch(e) {
+    out.innerHTML = `<p style="color:var(--accent-red)">Network error: ${e.message}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🔍 Fetch App Info';
+  }
+}
+
+async function setupInstallation() {
+  const btn = document.getElementById('setup-install-btn');
+  const out = document.getElementById('setup-result');
+
+  let perms = BigInt(0);
+  document.querySelectorAll('.perm-cb:checked').forEach(cb => {
+    perms |= BigInt(cb.dataset.bit);
+  });
+
+  const scopes = [];
+  if (document.getElementById('scope-bot').checked) scopes.push('bot');
+  if (document.getElementById('scope-slash').checked) scopes.push('applications.commands');
+
+  if (!scopes.length) { out.innerHTML = '<p style="color:var(--accent-red)">Select at least one scope.</p>'; return; }
+
+  btn.disabled = true; btn.textContent = '⏳ Applying…';
+  try {
+    const resp = await fetch('/api/dev/setup-installation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scopes, permissions: perms.toString() }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      out.innerHTML = '<p style="color:var(--accent-green)">✅ Installation config applied! The in-app Add App flow should now work.</p>';
+    } else {
+      out.innerHTML = `<p style="color:var(--accent-red)">❌ ${data.error || 'Failed.'}</p>`;
+    }
+  } catch(e) {
+    out.innerHTML = `<p style="color:var(--accent-red)">Network error: ${e.message}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 Apply Installation Config';
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

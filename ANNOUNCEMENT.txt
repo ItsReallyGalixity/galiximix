@@ -1,0 +1,16 @@
+🚀 **BOT UPDATES - December 20, 2025**
+
+✨ **New Features:**
+📢 `/say` – Make the bot announce messages
+📊 `/poll` – Create reaction-based polls
+🎉 `/giveaway` – Start timed giveaways (min 1 day)
+💍 `/propose`, `/accept`, `/divorce`, `/spouse`, `/couples` – Marriage system
+🍼 `/adopt`, `/acceptadopt`, `/unadopt`, `/family` – Adoption system
+
+All relationships are **global** (work across all servers)!
+
+🔧 **Fixes:**
+- Fixed audio looping with filters
+- Improved rate limiting
+
+Use `/help` for more info!

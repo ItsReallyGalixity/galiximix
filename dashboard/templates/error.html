@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error — Galiximix{% endblock %}
+
+{% block body %}
+<div class="hero">
+  <div class="hero-logo" style="background:linear-gradient(135deg,#ef4444,#b91c1c);">⚠️</div>
+  <h1 class="font-orbitron" style="color:var(--danger);">Oops</h1>
+  <p>{{ message }}</p>
+  <a href="{{ url_for('index') }}" class="hero-login" style="background:linear-gradient(135deg,var(--accent-purple),var(--accent-blue));">
+    ← Return Home
+  </a>
+</div>
+{% endblock %}

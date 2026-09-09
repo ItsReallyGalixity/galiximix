@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Galiximix Dashboard{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=5">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- Funding notice: remove this block once the $90 goal is met -->
+<div id="gs-funding-banner" style="
+  position:sticky;top:0;left:0;width:100%;z-index:99999;
+  background:#b91c1c;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-size:14px;line-height:1.4;padding:10px 16px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
+  text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25);
+">
+  <span>
+    ⚠️ <strong>Urgent:</strong> Unless we raise <strong>$90</strong>, this server goes offline
+    permanently and every project hosted by <strong>Galixity Services</strong> will be lost.
+  </span>
+  <a href="https://cash.app/$PsychoNaught22" target="_blank" rel="noopener noreferrer" style="
+    background:#fff;color:#b91c1c;font-weight:700;text-decoration:none;
+    padding:4px 12px;border-radius:6px;white-space:nowrap;
+  ">Donate via Cash App</a>
+  <button onclick="document.getElementById('gs-funding-banner').style.display='none'" style="
+    background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;
+    border-radius:6px;padding:3px 8px;cursor:pointer;font-size:12px;
+  ">Dismiss</button>
+</div>
+
+<!-- Space background layers -->
+<div class="space-bg"></div>
+<canvas id="starfield"></canvas>
+
+<!-- Toast container -->
+<div id="toast-container" class="toast-container"></div>
+
+{% block body %}{% endblock %}
+
+<!-- Music Player (always in DOM) -->
+<div id="music-player">
+  <div class="mp-bar" id="mp-bar">
+    <span class="mp-icon" id="mp-icon">🎵</span>
+    <div class="mp-info">
+      <span class="mp-title">GalixMix Music</span>
+      <span class="mp-track" id="mp-track">Click to play</span>
+    </div>
+    <div class="mp-controls">
+      <button class="mp-btn" id="mp-skip" title="Skip">⏭</button>
+      <button class="mp-btn" id="mp-playpause" title="Play">▶</button>
+      <button class="mp-btn mp-close" id="mp-close" title="Close">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- YT audio container: off-screen so the player can attach but video is never visible -->
+<div id="mp-iframe-wrap">
+  <div id="mp-iframe"></div>
+</div>
+
+<!-- Load YT IFrame API eagerly so it's ready before the user clicks play -->
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=5"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

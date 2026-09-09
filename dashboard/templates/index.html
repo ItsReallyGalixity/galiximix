@@ -1,0 +1,681 @@
+{% extends "base.html" %}
+{% block title %}GalixMix — Discord Bot{% endblock %}
+
+{% block head %}
+<style>
+/* ── Landing page overrides ── */
+body { overflow-x: hidden; }
+
+/* Hero section */
+.landing-hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1.5rem 4rem;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* Banner as background */
+.landing-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(4,4,15,0.3) 0%, rgba(4,4,15,0.6) 60%, rgba(4,4,15,0.95) 100%),
+    url("{{ url_for('static', filename='img/banner.webp') }}") center center / cover no-repeat;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Nebula pulse rings */
+.landing-hero::after {
+  content: '';
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(160, 30, 200, 0.12) 0%, transparent 70%);
+  animation: nebula-breathe 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes nebula-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(1);   opacity: 0.7; }
+  50%       { transform: translate(-50%, -50%) scale(1.2); opacity: 1;   }
+}
+
+/* Floating asteroids */
+.asteroid {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(200, 160, 255, 0.6), rgba(80, 20, 120, 0.4));
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+.asteroid-1 { width: 18px; height: 16px; top: 15%; left: 8%;  animation: float-1 14s ease-in-out infinite; }
+.asteroid-2 { width: 12px; height: 11px; top: 25%; right: 10%; animation: float-2 18s ease-in-out infinite; }
+.asteroid-3 { width: 22px; height: 19px; top: 60%; left: 5%;  animation: float-3 22s ease-in-out infinite; }
+.asteroid-4 { width: 10px; height: 9px;  top: 70%; right: 8%; animation: float-1 16s ease-in-out infinite reverse; }
+.asteroid-5 { width: 15px; height: 13px; top: 40%; left: 15%; animation: float-2 20s ease-in-out infinite; }
+.asteroid-6 { width: 8px;  height: 8px;  top: 80%; left: 60%; animation: float-3 12s ease-in-out infinite reverse; }
+
+@keyframes float-1 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33%       { transform: translate(15px, -20px) rotate(60deg); }
+  66%       { transform: translate(-10px, 10px) rotate(120deg); }
+}
+@keyframes float-2 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%       { transform: translate(-20px, 15px) rotate(180deg); }
+}
+@keyframes float-3 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25%       { transform: translate(10px, -15px) rotate(90deg); }
+  75%       { transform: translate(-15px, 20px) rotate(270deg); }
+}
+
+/* Planet decorations */
+.planet {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+.planet-1 {
+  width: 80px; height: 80px;
+  top: 8%; right: 5%;
+  background: radial-gradient(circle at 35% 35%, #b87fff, #4a0080);
+  box-shadow: 0 0 20px rgba(120, 0, 200, 0.4);
+  animation: planet-drift 30s ease-in-out infinite;
+}
+.planet-1::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: -20%;
+  width: 140%; height: 25%;
+  border: 2px solid rgba(180, 100, 255, 0.4);
+  border-radius: 50%;
+  transform: translateY(-50%) rotateX(75deg);
+}
+.planet-2 {
+  width: 40px; height: 40px;
+  bottom: 15%; left: 4%;
+  background: radial-gradient(circle at 35% 35%, #ff99ff, #800040);
+  box-shadow: 0 0 15px rgba(200, 0, 160, 0.4);
+  animation: planet-drift 25s ease-in-out infinite reverse;
+}
+@keyframes planet-drift {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-12px); }
+}
+
+/* Logo */
+.gm-logo-wrap {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 1.75rem;
+}
+
+.gm-logo-ring {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #b44fff 0%, #7c3aed 40%, #4f00c8 70%, #c020e0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  box-shadow:
+    0 0 40px rgba(180, 79, 255, 0.7),
+    0 0 80px rgba(140, 0, 220, 0.4),
+    0 0 120px rgba(100, 0, 180, 0.2);
+  animation: logo-glow 3s ease-in-out infinite;
+  position: relative;
+}
+
+.gm-logo-ring::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e040fb, #7c3aed, #e040fb);
+  z-index: -1;
+  animation: spin-border 4s linear infinite;
+}
+
+@keyframes logo-glow {
+  0%, 100% { box-shadow: 0 0 40px rgba(180,79,255,0.7), 0 0 80px rgba(140,0,220,0.4); }
+  50%       { box-shadow: 0 0 70px rgba(224,64,251,0.9), 0 0 120px rgba(180,0,255,0.5); }
+}
+
+@keyframes spin-border {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.gm-pfp-img {
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Bot name */
+.gm-title-wrap {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 0.5rem;
+}
+
+.gm-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(2.8rem, 7vw, 5rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #ffffff 0%, #e0b0ff 30%, #c060ff 60%, #ff80ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 0 30px rgba(200, 80, 255, 0.7));
+  line-height: 1.05;
+}
+
+.gm-subtitle-badge {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.25rem 1.2rem;
+  background: linear-gradient(90deg, rgba(100,0,160,0.5), rgba(180,0,200,0.5));
+  border: 1px solid rgba(200, 100, 255, 0.5);
+  border-radius: 3px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  color: #e0b0ff;
+  text-transform: uppercase;
+}
+
+/* Tagline */
+.gm-tagline {
+  position: relative;
+  z-index: 1;
+  margin-top: 1.5rem;
+}
+
+.gm-tagline-main {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 20px rgba(200, 100, 255, 0.8);
+}
+
+.gm-tagline-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+  font-style: italic;
+  color: #d0a0ff;
+  font-weight: 500;
+}
+
+.gm-tagline-code::before {
+  content: '◇';
+  color: rgba(200, 100, 255, 0.7);
+  font-style: normal;
+  font-size: 0.8em;
+}
+
+/* Typing cursor */
+.gm-cursor-text::after {
+  content: '|';
+  color: rgba(200, 80, 255, 0.9);
+  animation: blink 0.8s step-end infinite;
+  font-style: normal;
+  margin-left: 1px;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* CTA button */
+.gm-cta-wrap {
+  position: relative;
+  z-index: 1;
+  margin-top: 2.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.gm-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 2.25rem;
+  background: linear-gradient(135deg, #5865F2 0%, #7c3aed 50%, #a020c0 100%);
+  color: white;
+  border-radius: 50px;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 30px rgba(124, 58, 237, 0.6), 0 0 60px rgba(160, 32, 192, 0.3);
+  transition: all 0.3s;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.gm-btn-primary:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 50px rgba(180, 79, 255, 0.8), 0 0 100px rgba(160, 32, 192, 0.5);
+}
+
+.gm-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 2rem;
+  background: rgba(255,255,255,0.05);
+  color: #d0a0ff;
+  border-radius: 50px;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: 1px solid rgba(200, 100, 255, 0.4);
+  transition: all 0.3s;
+}
+.gm-btn-secondary:hover {
+  background: rgba(160, 30, 200, 0.2);
+  border-color: rgba(200, 100, 255, 0.7);
+  transform: translateY(-2px);
+}
+
+/* Stats bar */
+.gm-stats {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 2.5rem;
+  margin-top: 3rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.gm-stat {
+  text-align: center;
+}
+
+.gm-stat-num {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #e040fb, #9f00ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gm-stat-label {
+  font-size: 0.7rem;
+  color: rgba(200, 160, 255, 0.7);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 0.2rem;
+}
+
+.gm-stat-divider {
+  width: 1px;
+  background: rgba(200, 100, 255, 0.25);
+  align-self: stretch;
+  margin: 0.25rem 0;
+}
+
+/* Features section */
+.gm-features {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin-top: 5rem;
+  padding: 0 1rem;
+}
+
+.gm-features-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: rgba(200, 140, 255, 0.7);
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+}
+
+.gm-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+}
+
+.gm-feature-card {
+  background: linear-gradient(135deg, rgba(100, 0, 150, 0.2), rgba(50, 0, 80, 0.3));
+  border: 1px solid rgba(160, 60, 255, 0.25);
+  border-radius: 14px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.gm-feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(200, 80, 255, 0.8), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.gm-feature-card:hover {
+  border-color: rgba(200, 80, 255, 0.5);
+  box-shadow: 0 0 25px rgba(160, 30, 220, 0.3);
+  transform: translateY(-4px);
+}
+
+.gm-feature-card:hover::before { opacity: 1; }
+
+.gm-feature-icon {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+  display: block;
+  filter: drop-shadow(0 0 8px rgba(200, 80, 255, 0.6));
+}
+
+.gm-feature-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #e0c0ff;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.3rem;
+}
+
+.gm-feature-desc {
+  font-size: 0.72rem;
+  color: rgba(180, 140, 220, 0.7);
+  line-height: 1.4;
+}
+
+/* Rocket decoration */
+.gm-rocket {
+  position: absolute;
+  font-size: 2rem;
+  z-index: 1;
+  top: 12%;
+  right: 12%;
+  animation: rocket-hover 4s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(255, 180, 0, 0.6));
+  transform: rotate(-30deg);
+}
+
+@keyframes rocket-hover {
+  0%, 100% { transform: rotate(-30deg) translateY(0); }
+  50%       { transform: rotate(-30deg) translateY(-10px); }
+}
+
+/* Bottom glow line */
+.gm-divider {
+  position: relative;
+  z-index: 1;
+  width: 200px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(200, 80, 255, 0.8), transparent);
+  margin: 3rem auto 0;
+  border-radius: 1px;
+}
+
+/* Scroll indicator */
+.gm-scroll-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 2.5rem;
+  color: rgba(180, 120, 255, 0.5);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  animation: fade-bounce 2s ease-in-out infinite;
+}
+
+@keyframes fade-bounce {
+  0%, 100% { opacity: 0.5; transform: translateY(0); }
+  50%       { opacity: 1;   transform: translateY(4px); }
+}
+
+/* Logged-in user greeting */
+.gm-user-greeting {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1.25rem;
+  background: rgba(100, 30, 160, 0.3);
+  border: 1px solid rgba(200, 100, 255, 0.3);
+  border-radius: 50px;
+  margin-bottom: 1.5rem;
+  font-size: 0.85rem;
+  color: #d0a0ff;
+}
+
+.gm-user-greeting img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 100, 255, 0.5);
+}
+
+@media (max-width: 600px) {
+  .planet-1 { width: 50px; height: 50px; top: 3%; right: 3%; }
+  .planet-2 { display: none; }
+  .gm-rocket { font-size: 1.4rem; top: 8%; right: 5%; }
+  .gm-stats { gap: 1.5rem; }
+  .gm-stat-divider { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="landing-hero">
+
+  <!-- Decorative elements -->
+  <div class="asteroid asteroid-1"></div>
+  <div class="asteroid asteroid-2"></div>
+  <div class="asteroid asteroid-3"></div>
+  <div class="asteroid asteroid-4"></div>
+  <div class="asteroid asteroid-5"></div>
+  <div class="asteroid asteroid-6"></div>
+  <div class="planet planet-1"></div>
+  <div class="planet planet-2"></div>
+  <div class="gm-rocket">🚀</div>
+
+  <!-- User greeting chip (when logged in) -->
+  {% if user %}
+  <div class="gm-user-greeting">
+    <img src="https://cdn.discordapp.com/avatars/{{ user.id }}/{{ user.avatar }}.png?size=32"
+         onerror="this.style.display='none'">
+    Welcome back, {{ user.username }}
+  </div>
+  {% endif %}
+
+  <!-- Logo (actual bot PFP) -->
+  <div class="gm-logo-wrap">
+    <div class="gm-logo-ring">
+      <img src="{{ url_for('static', filename='img/pfp.webp') }}" alt="GalixMix" class="gm-pfp-img">
+    </div>
+  </div>
+
+  <!-- Bot name -->
+  <div class="gm-title-wrap">
+    <h1 class="gm-title">GalixMix</h1>
+    <div class="gm-subtitle-badge">Discord Bot</div>
+  </div>
+
+  <!-- Tagline -->
+  <div class="gm-tagline">
+    <div class="gm-tagline-main">Making Discord a Better Place</div>
+    <div class="gm-tagline-code">One Line of Code at a Time!</div>
+  </div>
+
+  <!-- CTA -->
+  <div class="gm-cta-wrap">
+    {% if user %}
+      <a href="{{ url_for('dashboard') }}" class="gm-btn-primary">
+        <svg width="20" height="20" viewBox="0 0 71 55" fill="none"><path d="M60.1 4.9A58.5 58.5 0 0 0 45.5.4a.2.2 0 0 0-.2.1 40.6 40.6 0 0 0-1.8 3.7 54 54 0 0 0-16.2 0A37.8 37.8 0 0 0 25.5.5a.2.2 0 0 0-.2-.1A58.4 58.4 0 0 0 10.7 4.9a.2.2 0 0 0-.1.1C1.6 18 -.9 30.7.3 43.2a.2.2 0 0 0 .1.2 58.8 58.8 0 0 0 17.7 8.9.2.2 0 0 0 .2-.1 42 42 0 0 0 3.6-5.9.2.2 0 0 0-.1-.3 38.7 38.7 0 0 1-5.5-2.6.2.2 0 0 1 0-.4 29.3 29.3 0 0 0 .6-.4.2.2 0 0 1 .2 0c11.5 5.2 24 5.2 35.3 0a.2.2 0 0 1 .2 0l.6.4a.2.2 0 0 1 0 .4 36 36 0 0 1-5.6 2.6.2.2 0 0 0-.1.3 47 47 0 0 0 3.6 5.9.2.2 0 0 0 .2.1 58.7 58.7 0 0 0 17.8-8.9.2.2 0 0 0 .1-.2c1.5-15.2-2.5-28-10.5-39.5a.2.2 0 0 0-.1-.1ZM23.7 35.6c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2c3.6 0 6.5 3.2 6.4 7.2 0 4-2.8 7.2-6.4 7.2Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2c3.6 0 6.5 3.2 6.4 7.2 0 4-2.8 7.2-6.4 7.2Z" fill="white"/></svg>
+        Open Dashboard
+      </a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="gm-btn-primary">
+        <svg width="20" height="20" viewBox="0 0 71 55" fill="none"><path d="M60.1 4.9A58.5 58.5 0 0 0 45.5.4a.2.2 0 0 0-.2.1 40.6 40.6 0 0 0-1.8 3.7 54 54 0 0 0-16.2 0A37.8 37.8 0 0 0 25.5.5a.2.2 0 0 0-.2-.1A58.4 58.4 0 0 0 10.7 4.9a.2.2 0 0 0-.1.1C1.6 18 -.9 30.7.3 43.2a.2.2 0 0 0 .1.2 58.8 58.8 0 0 0 17.7 8.9.2.2 0 0 0 .2-.1 42 42 0 0 0 3.6-5.9.2.2 0 0 0-.1-.3 38.7 38.7 0 0 1-5.5-2.6.2.2 0 0 1 0-.4 29.3 29.3 0 0 0 .6-.4.2.2 0 0 1 .2 0c11.5 5.2 24 5.2 35.3 0a.2.2 0 0 1 .2 0l.6.4a.2.2 0 0 1 0 .4 36 36 0 0 1-5.6 2.6.2.2 0 0 0-.1.3 47 47 0 0 0 3.6 5.9.2.2 0 0 0 .2.1 58.7 58.7 0 0 0 17.8-8.9.2.2 0 0 0 .1-.2c1.5-15.2-2.5-28-10.5-39.5a.2.2 0 0 0-.1-.1ZM23.7 35.6c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2c3.6 0 6.5 3.2 6.4 7.2 0 4-2.8 7.2-6.4 7.2Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2c3.6 0 6.5 3.2 6.4 7.2 0 4-2.8 7.2-6.4 7.2Z" fill="white"/></svg>
+        Login with Discord
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Stats -->
+  <div class="gm-stats">
+    <div class="gm-stat">
+      <div class="gm-stat-num">20+</div>
+      <div class="gm-stat-label">Commands</div>
+    </div>
+    <div class="gm-stat-divider"></div>
+    <div class="gm-stat">
+      <div class="gm-stat-num">∞</div>
+      <div class="gm-stat-label">Possibilities</div>
+    </div>
+    <div class="gm-stat-divider"></div>
+    <div class="gm-stat">
+      <div class="gm-stat-num">24/7</div>
+      <div class="gm-stat-label">Uptime</div>
+    </div>
+    <div class="gm-stat-divider"></div>
+    <div class="gm-stat">
+      <div class="gm-stat-num">Free</div>
+      <div class="gm-stat-label">Always</div>
+    </div>
+  </div>
+
+  <div class="gm-divider"></div>
+
+  <!-- Features grid -->
+  <div class="gm-features">
+    <div class="gm-features-title">Everything your server needs</div>
+    <div class="gm-features-grid">
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">🛡️</span>
+        <div class="gm-feature-name">Anti-Nuke</div>
+        <div class="gm-feature-desc">Protect your server from raids and nukes in real time</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">🌐</span>
+        <div class="gm-feature-name">Global Chat</div>
+        <div class="gm-feature-desc">Connect and chat with users across all servers</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">⭐</span>
+        <div class="gm-feature-name">Leveling</div>
+        <div class="gm-feature-desc">XP system with ranks, leaderboards and role rewards</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">🎵</span>
+        <div class="gm-feature-name">Music</div>
+        <div class="gm-feature-desc">Play music from YouTube, Spotify &amp; SoundCloud</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">✉️</span>
+        <div class="gm-feature-name">ModMail</div>
+        <div class="gm-feature-desc">Private moderation inbox for staff communication</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">🤖</span>
+        <div class="gm-feature-name">AI Chat</div>
+        <div class="gm-feature-desc">Self-hosted AI with per-user conversation memory</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">🔐</span>
+        <div class="gm-feature-name">Verification</div>
+        <div class="gm-feature-desc">Discord OAuth gate to keep your server safe</div>
+      </div>
+      <div class="gm-feature-card">
+        <span class="gm-feature-icon">👋</span>
+        <div class="gm-feature-name">Greetings</div>
+        <div class="gm-feature-desc">Custom welcome and goodbye messages with images</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gm-scroll-hint">▼ scroll to explore ▼</div>
+
+</div>
+
+<script>
+// Typing animation for tagline
+(function() {
+  const el = document.querySelector('.gm-tagline-code');
+  if (!el) return;
+  const text = 'One Line of Code at a Time!';
+  el.innerHTML = '<span class="gm-cursor-text"></span>◇';
+  const span = el.querySelector('.gm-cursor-text');
+  let i = 0;
+  function type() {
+    if (i <= text.length) {
+      span.textContent = text.slice(0, i);
+      i++;
+      setTimeout(type, i === 1 ? 800 : 55);
+    }
+  }
+  setTimeout(type, 1200);
+})();
+
+// Mouse parallax on hero elements
+(function() {
+  const hero = document.querySelector('.landing-hero');
+  if (!hero) return;
+  const logo = document.querySelector('.gm-logo-ring');
+  const title = document.querySelector('.gm-title');
+  const rocket = document.querySelector('.gm-rocket');
+  const planet1 = document.querySelector('.planet-1');
+  const planet2 = document.querySelector('.planet-2');
+
+  document.addEventListener('mousemove', e => {
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    const dx = (e.clientX - cx) / cx;
+    const dy = (e.clientY - cy) / cy;
+    if (logo)    logo.style.transform    = `translate(${dx*8}px,${dy*8}px)`;
+    if (title)   title.style.transform   = `translate(${dx*4}px,${dy*4}px)`;
+    if (rocket)  rocket.style.transform  = `rotate(-30deg) translate(${dx*15}px,${dy*15}px)`;
+    if (planet1) planet1.style.transform = `translate(${dx*20}px,${dy*20}px)`;
+    if (planet2) planet2.style.transform = `translate(${dx*12}px,${dy*12}px)`;
+  });
+})();
+</script>
+{% endblock %}

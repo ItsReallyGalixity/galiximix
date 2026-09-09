@@ -1,0 +1,10 @@
+venv_new/
+venv/
+__pycache__/
+*.pyc
+.git/
+dist/
+build/
+*.egg-info
+.venv/
+/.idea/

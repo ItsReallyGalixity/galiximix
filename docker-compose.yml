@@ -1,0 +1,30 @@
+services:
+  galiximix:
+    build: .
+    image: galiximix:latest
+    container_name: galiximix-bot
+    restart: unless-stopped
+    env_file:
+      - ./config/.env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PATH=/app/ffmpeg:/app/poppler-25.11.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - HOME=/app
+      - FFMPEG_BINARY=ffmpeg
+      - POPPLER_PATH=/app/poppler-25.11.0/bin
+      - LD_LIBRARY_PATH=/app/lib:/app/poppler-25.11.0/lib
+    volumes:
+      - /mnt/Tank/galiximix/app:/app
+      - /mnt/Tank/galiximix/config/.env:/app/.env:ro
+      - /mnt/Tank/galiximix/media/lib:/app/lib:ro
+      - /mnt/Tank/galiximix/data/Global:/app/Global
+      - /mnt/Tank/galiximix/data/Servers:/app/Servers
+      - /mnt/Tank/galiximix/media/ffmpeg:/app/ffmpeg:ro
+      - /mnt/Tank/galiximix/media/poppler-25.11.0:/app/poppler-25.11.0:ro
+      - /mnt/Tank/galiximix/logs:/app/logs
+      - /mnt/Tank/galiximix/backups:/app/backups
+      - /mnt/Tank/galiximix/config:/app/config:ro
+    working_dir: /app
+    entrypoint: ["/bin/sh","-c","/app/entrypoint.sh"]
+    tty: true
+
