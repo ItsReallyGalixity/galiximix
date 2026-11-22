@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Terms of Use — GalixMix Legal Center{% endblock %}
+{% block title %}Universal Terms of Use & Legal Shield — GalixMix Legal Center{% endblock %}
 
 {% block seo %}
   <meta name="robots" content="index, follow">
-  <meta name="description" content="Official Terms of Use and Universal Legal Disclaimer for GalixiMix. Review our worldwide terms, limitations of liability, and platform guidelines.">
+  <meta name="description" content="Universal Terms of Use and International Legal Disclaimer for GalixiMix covering all bot modules, commands, features, and automations.">
   <link rel="canonical" href="{{ site_url }}/terms">
 {% endblock %}
 
 {% block head %}
 <style>
 /* ==========================================================================
-   ENTERPRISE LEGAL CENTER — DISNEY / AMAZON / NETFLIX STYLE DESIGN
+   ENTERPRISE LEGAL CENTER — UNIVERSAL TERMS (DISNEY / NETFLIX / AMAZON STYLE)
    ========================================================================== */
 
 :root {
@@ -33,7 +33,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Outer Shell */
 .legal-portal-wrap {
   max-width: 1320px;
   margin: 30px auto 80px;
@@ -42,7 +41,6 @@ body {
   z-index: 10;
 }
 
-/* Enterprise Header Bar */
 .legal-header-bar {
   display: flex;
   justify-content: space-between;
@@ -123,7 +121,6 @@ body {
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Document Meta Hero */
 .legal-hero-card {
   background: var(--legal-bg);
   border: 1px solid var(--legal-card-border);
@@ -159,7 +156,6 @@ body {
   color: #cbd5e1;
 }
 
-/* Disney / Amazon Style Legal Notice Banner */
 .legal-summary-callout {
   background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 27, 75, 0.3));
   border: 1px solid var(--legal-callout-border);
@@ -188,7 +184,6 @@ body {
   color: #cbd5e1;
 }
 
-/* Two Column Layout */
 .legal-grid {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -196,7 +191,6 @@ body {
   align-items: start;
 }
 
-/* Sticky Navigation Sidebar (Disney / Netflix style) */
 .legal-sidebar {
   position: sticky;
   top: 24px;
@@ -250,7 +244,6 @@ body {
   border-left: 3px solid var(--legal-accent);
 }
 
-/* Main Content Body */
 .legal-content-card {
   background: var(--legal-bg);
   border: 1px solid var(--legal-card-border);
@@ -298,10 +291,6 @@ body {
   margin: 0 0 16px 0;
 }
 
-.legal-section p:last-child {
-  margin-bottom: 0;
-}
-
 .legal-section ul {
   padding-left: 24px;
   margin: 0 0 18px 0;
@@ -332,30 +321,6 @@ body {
   margin: 0;
 }
 
-.legal-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 20px 0;
-  font-size: 0.9rem;
-}
-
-.legal-table th, .legal-table td {
-  padding: 12px 16px;
-  text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.legal-table th {
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
-  font-weight: 600;
-}
-
-.legal-table td {
-  color: #cbd5e1;
-}
-
-/* Enterprise Footer */
 .legal-portal-footer {
   margin-top: 40px;
   padding-top: 30px;
@@ -374,23 +339,16 @@ body {
   text-decoration: none;
 }
 
-.legal-portal-footer a:hover {
-  text-decoration: underline;
-}
-
-/* Print Optimization */
 @media print {
   body { background: #fff !important; color: #000 !important; }
-  .space-bg, #starfield, #music-player, #mp-iframe-wrap, .legal-sidebar, .legal-header-actions, .back-btn { display: none !important; }
+  .space-bg, #starfield, #music-player, #mp-iframe-wrap, .legal-sidebar, .legal-header-actions { display: none !important; }
   .legal-portal-wrap { max-width: 100%; margin: 0; padding: 0; }
   .legal-header-bar, .legal-hero-card, .legal-content-card { background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
   .legal-grid { display: block !important; }
-  .legal-section h2 { color: #000 !important; border-bottom: 1px solid #ccc !important; }
+  .legal-section h2 { color: #000 !important; }
   .legal-section p, .legal-section li { color: #222 !important; }
-  .legal-summary-callout { background: #f4f4f5 !important; border-color: #666 !important; }
 }
 
-/* Mobile Responsive */
 @media (max-width: 960px) {
   .legal-grid { grid-template-columns: 1fr; }
   .legal-sidebar { display: none; }
@@ -425,23 +383,23 @@ body {
 
   <!-- Document Meta Hero -->
   <section class="legal-hero-card">
-    <h1>Universal Terms of Use</h1>
+    <h1>Universal Terms of Use &amp; Legal Shield</h1>
     <div class="legal-meta-row">
       <div class="legal-meta-item"><strong>Effective:</strong> November 22, 2026</div>
-      <div class="legal-meta-item"><strong>Version:</strong> 2026.4 (Worldwide)</div>
+      <div class="legal-meta-item"><strong>Version:</strong> 2026.5 (Universal Coverage)</div>
+      <div class="legal-meta-item"><strong>Scope:</strong> All Commands &amp; Modules Worldwide</div>
       <div class="legal-meta-item"><strong>Governing Law:</strong> State of Ohio, USA</div>
-      <div class="legal-meta-item"><strong>Jurisdiction:</strong> Global / Hague Convention</div>
       <div class="legal-meta-item"><strong>Controlling Language:</strong> English</div>
     </div>
 
-    <!-- Disney / Amazon Style Plain-Language Executive Summary -->
+    <!-- Disney / Amazon Style Executive Summary Banner -->
     <div class="legal-summary-callout">
       <div class="callout-title">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        Important Notice &amp; Summary of Key Terms
+        Universal Coverage Notice &amp; Summary of Key Terms
       </div>
       <p>
-        Please review these Terms carefully before inviting, running, self-hosting, or interacting with GalixiMix. By using or configuring the software, you enter into a binding global contract. <strong>Section 7 totally disclaims financial liability ($0.00 ceiling) for message deletions, moderation actions, server damages, or platform bans. Section 9 provides an irrevocable covenant not to sue and an absolute class action waiver. Section 10 establishes your sole operational assumption of risk when executing administrative purge commands (such as <code>!clean</code>).</strong>
+        These Terms apply universally to <strong>EVERY command, automated feature, and module</strong> of GalixiMix — including Anti-Nuke, moderation, cleanup purges, structural backups, VoiceMaster, music streaming, AI Chat, ModMail, and verification. <strong>Section 8 totally disclaims all financial liability ($0.00 ceiling) for any command execution or automated event. Section 10 provides an irrevocable covenant not to sue and an absolute class action waiver. Section 11 establishes your sole operational assumption of risk across all commands.</strong>
       </p>
     </div>
   </section>
@@ -449,27 +407,28 @@ body {
   <!-- Two Column Layout: Sticky Sidebar + Main Prose -->
   <div class="legal-grid">
 
-    <!-- Sticky Table of Contents (Netflix / Apple style) -->
+    <!-- Sticky Table of Contents -->
     <aside class="legal-sidebar">
       <div class="legal-sidebar-title">Contents</div>
       <nav>
         <ul class="legal-nav-list">
-          <li><a href="#sec-1" class="legal-nav-link active">1. Global Scope &amp; Assent</a></li>
-          <li><a href="#sec-2" class="legal-nav-link">2. Gratuitous License</a></li>
-          <li><a href="#sec-3" class="legal-nav-link">3. Platform Independence</a></li>
-          <li><a href="#sec-4" class="legal-nav-link">4. Age &amp; Minor Protection</a></li>
-          <li><a href="#sec-5" class="legal-nav-link">5. Acceptable Use Policy</a></li>
-          <li><a href="#sec-6" class="legal-nav-link">6. Disclaimer of Warranties</a></li>
-          <li><a href="#sec-7" class="legal-nav-link">7. Limitation of Liability</a></li>
-          <li><a href="#sec-8" class="legal-nav-link">8. Mandatory Carve-Out</a></li>
-          <li><a href="#sec-9" class="legal-nav-link">9. Release &amp; Indemnity</a></li>
-          <li><a href="#sec-10" class="legal-nav-link">10. Assumption of Risk</a></li>
-          <li><a href="#sec-11" class="legal-nav-link">11. Dispute Resolution</a></li>
-          <li><a href="#sec-12" class="legal-nav-link">12. Consumer Savings Clause</a></li>
-          <li><a href="#sec-13" class="legal-nav-link">13. Export &amp; Sanctions</a></li>
-          <li><a href="#sec-14" class="legal-nav-link">14. Intellectual Property</a></li>
-          <li><a href="#sec-15" class="legal-nav-link">15. Severability &amp; Language</a></li>
-          <li><a href="#sec-16" class="legal-nav-link">16. Contact &amp; Notices</a></li>
+          <li><a href="#sec-1" class="legal-nav-link active">1. Universal Scope &amp; Assent</a></li>
+          <li><a href="#sec-2" class="legal-nav-link">2. Covered Bot Modules</a></li>
+          <li><a href="#sec-3" class="legal-nav-link">3. Gratuitous Software</a></li>
+          <li><a href="#sec-4" class="legal-nav-link">4. Platform Independence</a></li>
+          <li><a href="#sec-5" class="legal-nav-link">5. Age &amp; Minor Protection</a></li>
+          <li><a href="#sec-6" class="legal-nav-link">6. Acceptable Use Policy</a></li>
+          <li><a href="#sec-7" class="legal-nav-link">7. Disclaimer of Warranties</a></li>
+          <li><a href="#sec-8" class="legal-nav-link">8. Limitation of Liability</a></li>
+          <li><a href="#sec-9" class="legal-nav-link">9. Mandatory Carve-Out</a></li>
+          <li><a href="#sec-10" class="legal-nav-link">10. Release &amp; Indemnity</a></li>
+          <li><a href="#sec-11" class="legal-nav-link">11. Assumption of Risk</a></li>
+          <li><a href="#sec-12" class="legal-nav-link">12. Dispute Resolution</a></li>
+          <li><a href="#sec-13" class="legal-nav-link">13. Consumer Savings Clause</a></li>
+          <li><a href="#sec-14" class="legal-nav-link">14. Export &amp; Sanctions</a></li>
+          <li><a href="#sec-15" class="legal-nav-link">15. Intellectual Property</a></li>
+          <li><a href="#sec-16" class="legal-nav-link">16. Severability &amp; Language</a></li>
+          <li><a href="#sec-17" class="legal-nav-link">17. Contact &amp; Notices</a></li>
         </ul>
       </nav>
     </aside>
@@ -479,76 +438,101 @@ body {
 
       <!-- Section 1 -->
       <section id="sec-1" class="legal-section">
-        <h2><span class="legal-section-num">01.</span> Global Scope &amp; Electronic Execution of Agreement</h2>
-        <p>These Universal Terms of Use and Legal Disclaimer ("Terms") constitute a valid, legally enforceable, and binding international contract entered into by and between you (referred to variously as "User", "Server Owner", "Operator", "Administrator", or "You") and the independent software developer (<code>mr.galixity.</code>, "Developer", "Author", "We", "Us").</p>
-        <p>These Terms govern your access to, compilation of, interaction with, self-hosting of, execution of, and use of all software, services, and digital assets associated with GalixiMix, including without limitation: the Discord bot instance, sub-bots, background worker services, local voice workers, AI chat integrations, web administrative dashboards, REST APIs, automation scripts, and the open-source codebase (collectively, the "Services").</p>
+        <h2><span class="legal-section-num">01.</span> Universal Scope &amp; Electronic Execution of Agreement</h2>
+        <p>These Universal Terms of Use and Legal Disclaimer ("Terms") constitute a valid, legally enforceable, and binding international contract entered into by and between you ("User", "Server Owner", "Operator", "Administrator", "You") and the independent software developer (<code>mr.galixity.</code>, "Developer", "Author", "We", "Us").</p>
+        <p>These Terms apply comprehensively to <strong>EVERY command, feature, module, sub-system, background worker, automated routine, and service provided by or associated with GalixiMix</strong>, including all slash commands (<code>/</code>), prefix commands (<code>!</code>), interactive components (buttons, dropdown menus, modals), automated event listeners, web administrative portals, and the open-source codebase.</p>
         <div class="legal-highlight-box">
-          <p><strong>Electronic Assent:</strong> Pursuant to the US E-SIGN Act (15 U.S.C. § 7001), UETA, EU Regulation No 910/2014 (eIDAS), the UK Electronic Communications Act 2000, and UNCITRAL international standards: inviting the bot, executing slash commands (<code>/clean</code>), executing prefix commands (<code>!clean</code>), authorizing Discord OAuth2, cloning or compiling the repository, or deploying the software constitutes your <strong>unconditional, voluntary, and irrevocable digital signature and execution of these Terms</strong>.</p>
+          <p><strong>Electronic Assent Across All Commands:</strong> Pursuant to the US E-SIGN Act (15 U.S.C. § 7001), UETA, EU Regulation No 910/2014 (eIDAS), and UNCITRAL standards: invoking any command, triggering any automated event, authorizing Discord OAuth2, cloning or compiling the repository, or deploying the software constitutes your <strong>unconditional, voluntary, and irrevocable digital signature and execution of these Terms</strong>.</p>
         </div>
         <p><strong>IF YOU DO NOT AGREE UNCONDITIONALLY, REMOVE THE BOT FROM YOUR SERVER IMMEDIATELY AND DISCONTINUE ANY USE OR HOSTING.</strong></p>
       </section>
 
       <!-- Section 2 -->
       <section id="sec-2" class="legal-section">
-        <h2><span class="legal-section-num">02.</span> Legal Character of Services: Gratuitous Community Software</h2>
+        <h2><span class="legal-section-num">02.</span> Universal System Architecture &amp; Covered Bot Modules</h2>
+        <p>These Terms legally govern and protect every subsystem across the entire GalixiMix platform, including without limitation:</p>
         <ul>
-          <li><strong>100% Free &amp; Uncompensated:</strong> GalixiMix is created and published strictly on a gratuitous, non-commercial, open-source, and voluntary community basis. <strong>No monetary fees, subscriptions, microtransactions, commercial consideration, or payments of any kind are demanded, required, or received.</strong></li>
-          <li><strong>Common Law Doctrine:</strong> Under Common Law (United States, United Kingdom, Canada, Australia, Commonwealth), the Services are furnished without valuable commercial consideration. Consequently, no commercial sale of goods or consumer contract exists, and no commercial warranties are formed.</li>
-          <li><strong>Civil Law Doctrine:</strong> In Civil Law jurisdictions (European Union / EEA, Switzerland, Japan, Latin America), the provision of this software constitutes an uncompensated, gratuitous loan of software (<em>unentgeltlicher Vertrag / Schenkungsrecht</em>). Under codified civil law principles, a gratuitous author’s liability is strictly and exclusively confined to damages caused by proven willful misconduct or intentional deceit (<em>Vorsatz / dolus directus</em>).</li>
+          <li><strong>Moderation &amp; Guild Administration:</strong> All commands and tools governing bans, kicks, timeouts, mutes, warnings, slowmode, channel locks, role grants/revocations, audit logging, and permission enforcement;</li>
+          <li><strong>Server Management &amp; Message Purging:</strong> All commands and automated routines governing message deletions, single-user targeting, batch channel clears, link/attachment filters, bot/human filtering, and message history moderation;</li>
+          <li><strong>Server Defense &amp; Anti-Nuke:</strong> Automated anti-raid algorithms, unauthorized bot quarantine, mass-action throttling, channel/role protection, permission overrides, and server emergency lockdown;</li>
+          <li><strong>Server Backup, Snapshot &amp; Restoration Engine:</strong> Complete guild structural cloning, channel/category hierarchies, permission overwrites, role structures, emoji synchronization, and automated template overwriting;</li>
+          <li><strong>VoiceMaster &amp; Dynamic Voice Infrastructure:</strong> Automated join-to-create voice channels, dynamic channel generation, automated empty-room pruning, room ownership controls, bitrate adjustment, and user capacity limits;</li>
+          <li><strong>Music &amp; Audio Streaming:</strong> Lavalink clustering, playback of YouTube, Spotify, and SoundCloud audio streams, queue management, volume controls, 24/7 presence, and audio filtering;</li>
+          <li><strong>Voice Synthesis &amp; AI Text-to-Speech (TTS):</strong> Edge-TTS speech generation, neural voice models, automated message-to-audio conversion, and real-time voice channel broadcasts;</li>
+          <li><strong>AI Chat &amp; Conversational Modules:</strong> Large Language Model (LLM) agents, persona simulation, conversation history memory, guild chat interactions, and generative text responses;</li>
+          <li><strong>ModMail &amp; Support Ticketing:</strong> Direct Message (DM) to guild bridge relaying, private ticket channel creation, staff communication routing, and ticket transcription logging;</li>
+          <li><strong>Verification, Age Gates &amp; Onboarding:</strong> OAuth2 web verification, reaction/button gates, captcha challenges, age-verification screening, and automated onboarding role assignment;</li>
+          <li><strong>Sticky Roles &amp; Member Rejoin Persistence:</strong> Tracking of assigned roles and automated re-granting of roles and permissions upon member rejoins;</li>
+          <li><strong>Interactive Self-Roles &amp; Panels:</strong> Interactive dropdown, button, and reaction role assignment menus, self-service role selection interfaces, and restriction enforcement;</li>
+          <li><strong>Leveling, Economy &amp; Virtual Currency:</strong> Message and voice XP calculation, rank cards, level-up role rewards, server leaderboards, virtual currency balances, daily allowances, and minigames (strictly non-monetary with $0.00 cash value);</li>
+          <li><strong>Sub-Bot &amp; Worker Orchestration:</strong> Spawning, lifecycle management, token configuration, and process communication for secondary bot instances and background tasks;</li>
+          <li><strong>Web Management Dashboard &amp; Live Client:</strong> Remote browser-based guild configuration, OAuth2 Discord authentication, and real-time Discord Server-Sent Event (SSE) message streams.</li>
         </ul>
       </section>
 
       <!-- Section 3 -->
       <section id="sec-3" class="legal-section">
-        <h2><span class="legal-section-num">03.</span> Total Independence from Discord &amp; Platform Disclaimers</h2>
+        <h2><span class="legal-section-num">03.</span> Legal Character of Services: Gratuitous Community Software</h2>
         <ul>
-          <li><strong>Independent Third-Party Software:</strong> GalixiMix is an independent software application created by an autonomous developer. GalixiMix and the Developer are <strong>NOT affiliated with, sponsored by, endorsed by, authorized by, partnered with, or representing Discord Inc.</strong>, Discord Netherlands B.V., or any of their affiliate corporations.</li>
-          <li><strong>No Platform Agency or Enforcement Duty:</strong> The Developer is not an officer or agent of Discord Inc. and holds <strong>zero duty, legal obligation, or regulatory responsibility to police, monitor, report, arbitrate, or enforce compliance with Discord’s Terms of Service, Community Guidelines, or Developer Policies</strong>.</li>
-          <li><strong>Independent User Responsibility:</strong> You bear the exclusive, personal, and non-delegable duty to ensure that your Discord guild and bot configurations comply with all external platform guidelines and applicable laws.</li>
+          <li><strong>100% Free &amp; Uncompensated:</strong> GalixiMix is created and published strictly on a gratuitous, non-commercial, open-source, and voluntary community basis. <strong>No monetary fees, subscriptions, microtransactions, commercial consideration, or payments of any kind are demanded, required, or received.</strong></li>
+          <li><strong>Fictional Virtual Currency:</strong> All virtual currency, coins, points, XP, or leveling assets within the Bot's economy modules are purely fictional virtual tokens possessing <strong>zero real-world financial, monetary, or cash value ($0.00 USD)</strong>.</li>
+          <li><strong>Common Law Doctrine:</strong> Under Common Law (United States, United Kingdom, Canada, Australia, Commonwealth), the Services are furnished without valuable commercial consideration. Consequently, no commercial sale of goods or consumer contract exists, and no commercial warranties are formed.</li>
+          <li><strong>Civil Law Doctrine:</strong> In Civil Law jurisdictions (European Union / EEA, Switzerland, Japan, Latin America), the provision of this software constitutes an uncompensated, gratuitous loan of software (<em>unentgeltlicher Vertrag / Schenkungsrecht</em>). Under codified civil law principles, a gratuitous author’s liability is strictly and exclusively confined to damages caused by proven willful misconduct or intentional deceit (<em>Vorsatz / dolus directus</em>).</li>
         </ul>
       </section>
 
       <!-- Section 4 -->
       <section id="sec-4" class="legal-section">
-        <h2><span class="legal-section-num">04.</span> International Age Requirements &amp; Minor Protection</h2>
+        <h2><span class="legal-section-num">04.</span> Total Independence from Discord &amp; Third-Party Platforms</h2>
+        <ul>
+          <li><strong>Independent Third-Party Software:</strong> GalixiMix is an independent software application created by an autonomous developer. GalixiMix and the Developer are <strong>NOT affiliated with, sponsored by, endorsed by, authorized by, partnered with, or representing Discord Inc.</strong>, Google LLC, YouTube, Spotify, or any of their affiliate corporations.</li>
+          <li><strong>No Platform Agency or Enforcement Duty:</strong> The Developer is not an officer or agent of Discord Inc. and holds <strong>zero duty, legal obligation, or regulatory responsibility to police, monitor, report, arbitrate, or enforce compliance with Discord’s Terms of Service, Community Guidelines, or Developer Policies</strong>.</li>
+          <li><strong>Independent User Responsibility:</strong> You bear the exclusive, personal, and non-delegable duty to ensure that your Discord guild and bot configurations comply with all external platform guidelines and applicable laws.</li>
+        </ul>
+      </section>
+
+      <!-- Section 5 -->
+      <section id="sec-5" class="legal-section">
+        <h2><span class="legal-section-num">05.</span> International Age Requirements &amp; Minor Protection</h2>
         <ul>
           <li><strong>Statutory Minimum Age:</strong> You must be at least 13 years of age, or the legal minimum age required in your country of residence to consent to digital processing without parental authorization (e.g. 13 in the US under COPPA; 13–16 in the European Union / UK under GDPR Article 8; or your local statutory threshold).</li>
           <li><strong>Underage Prohibition:</strong> Anyone under the statutory age of consent is strictly prohibited from interacting with or configuring the Services. The Developer does not knowingly collect or retain data from children under applicable statutory consent ages.</li>
         </ul>
       </section>
 
-      <!-- Section 5 -->
-      <section id="sec-5" class="legal-section">
-        <h2><span class="legal-section-num">05.</span> Global Acceptable Use &amp; Conduct Restrictions</h2>
-        <p>You represent, warrant, and covenant that you shall NOT, directly or indirectly, use, configure, compile, or deploy the Services to:</p>
+      <!-- Section 6 -->
+      <section id="sec-6" class="legal-section">
+        <h2><span class="legal-section-num">06.</span> Global Acceptable Use &amp; Conduct Restrictions</h2>
+        <p>You represent and warrant that you will NOT, directly or indirectly, use, configure, compile, or deploy ANY command or feature of the Services to:</p>
         <ul>
           <li>Violate any municipal, state, federal, national, or international statute or treaty, including cybercrime laws and the Computer Fraud and Abuse Act (18 U.S.C. § 1030);</li>
           <li>Launch, orchestrate, or facilitate cyberattacks, denial-of-service floods (DoS/DDoS), or unauthorized credential brute-forcing;</li>
-          <li>Utilize bot moderation, cleanup, or automated mass-action commands (including <code>!clean</code>, <code>/clean</code>, channel purges, role revocations, or backup restorations) to maliciously sabotage, hijack, ransom, or deface Discord servers;</li>
+          <li>Utilize bot moderation, cleanup, backup, or automated mass-action commands to maliciously sabotage, hijack, ransom, deface, or disrupt Discord servers;</li>
           <li>Record voice communications without legally required consent in jurisdictions mandating multi-party wiretap consent;</li>
           <li>Scrape, harvest, or aggregate user messages, member rosters, or platform identifiers for unauthorized commercial resale or surveillance.</li>
         </ul>
       </section>
 
-      <!-- Section 6 -->
-      <section id="sec-6" class="legal-section">
-        <h2><span class="legal-section-num">06.</span> Worldwide Disclaimer of All Warranties ("AS-IS" &amp; "AS-AVAILABLE")</h2>
+      <!-- Section 7 -->
+      <section id="sec-7" class="legal-section">
+        <h2><span class="legal-section-num">07.</span> Worldwide Disclaimer of All Warranties Across ALL Commands ("AS-IS")</h2>
         <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW THROUGHOUT THE WORLD:</strong></p>
         <ul>
-          <li><strong>Strictly "AS-IS":</strong> THE SERVICES, SOURCE CODE, WEB DASHBOARDS, DATABASES, DOCUMENTATION, AND ASSOCIATED SCRIPTS ARE PROVIDED STRICTLY ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS, WITH ALL DEFECTS, BUGS, LATENCIES, AND ERRORS.</li>
+          <li><strong>Strictly "AS-IS":</strong> THE SERVICES, SOURCE CODE, WEB DASHBOARDS, DATABASES, DOCUMENTATION, AND ALL ASSOCIATED COMMANDS, SCRIPTS, AND AUTOMATIONS ARE PROVIDED STRICTLY ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS, WITH ALL DEFECTS, BUGS, LATENCIES, AND ERRORS.</li>
           <li>THE DEVELOPER, CONTRIBUTORS, REPOSITORY MAINTAINERS, AND HOST OPERATORS EXPRESSLY AND UNCONDITIONALLY DISCLAIM ALL WARRANTIES, REPRESENTATIONS, CONDITIONS, AND GUARANTEES OF EVERY KIND, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OPERATIONAL RELIABILITY, UNINTERRUPTED AVAILABILITY, NON-INFRINGEMENT, OR FREEDOM FROM PROGRAM ERRORS.</li>
-          <li>NO WARRANTY IS MADE THAT CLEANUP COMMANDS (SUCH AS <code>!clean</code>), ROLE RESTORATIONS, OR ANTI-NUKE SYSTEMS WILL PREVENT DATA LOSS OR OPERATE WITHOUT ACCIDENTAL MESSAGE LOSS.</li>
+          <li>NO WARRANTY IS MADE THAT ANY COMMAND (WHETHER MODERATION, PURGE, BACKUP, ANTI-NUKE, STICKY ROLES, AI CHAT, MUSIC STREAMING, OR VERIFICATION) WILL EXECUTE WITHOUT ACCIDENTAL DATA LOSS, FALSE POSITIVES, PERMISSION OVERWRITES, OR UNINTENDED SERVER MODIFICATIONS.</li>
         </ul>
       </section>
 
-      <!-- Section 7 -->
-      <section id="sec-7" class="legal-section">
-        <h2><span class="legal-section-num">07.</span> Universal Limitation of Liability &amp; Exclusion of Damages</h2>
-        <p><strong>TO THE MAXIMUM EXTENT PERMITTED UNDER APPLICABLE LAW IN ANY JURISDICTION GLOBALLY, UNDER NO LEGAL, EQUITABLE, TORT, CONTRACT, STRICT LIABILITY, STATUTORY, OR COMMON LAW THEORY SHALL THE DEVELOPER (<code>mr.galixity.</code>), CONTRIBUTORS, MAINTAINERS, OR HOSTING OPERATORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, PUNITIVE, OR EXEMPLARY DAMAGES WHATSOEVER.</strong></p>
-        <p>This universal liability exclusion encompasses, without limitation:</p>
+      <!-- Section 8 -->
+      <section id="sec-8" class="legal-section">
+        <h2><span class="legal-section-num">08.</span> Universal Limitation of Liability Across ALL Commands &amp; Features</h2>
+        <p><strong>TO THE MAXIMUM EXTENT PERMITTED UNDER APPLICABLE LAW GLOBALLY, UNDER NO LEGAL, EQUITABLE, TORT, CONTRACT, STRICT LIABILITY, STATUTORY, OR COMMON LAW THEORY SHALL THE DEVELOPER (<code>mr.galixity.</code>), CONTRIBUTORS, MAINTAINERS, OR HOSTING OPERATORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, PUNITIVE, OR EXEMPLARY DAMAGES WHATSOEVER.</strong></p>
+        <p>This universal liability exclusion encompasses, without limitation, all damages arising out of <strong>ANY AND ALL COMMANDS, FEATURES, AND AUTOMATED SYSTEMS</strong>:</p>
         <ul>
-          <li><strong>Server, Channel, &amp; Data Deletion:</strong> Any automated or manual deletion, purging, overwriting, or corruption of messages, user roles, text/voice channels, server emojis, or entire Discord guilds (including consequences arising from <code>!clean</code>, <code>/clean</code>, backup overwrites, or Anti-Nuke counteractions);</li>
+          <li><strong>Server, Channel, &amp; Content Deletion:</strong> Any automated or manual deletion, purging, overwriting, corruption, or desynchronization of messages, roles, channels, emojis, categories, or entire servers resulting from the invocation of any command or feature (including moderation commands, cleanup purges, structural backup overwrites, Anti-Nuke quarantines, or voice room pruning);</li>
           <li><strong>Platform Penalties &amp; Account Sanctions:</strong> Any account bans, guild terminations, rate-limiting, strikes, shadowbans, or legal notices issued against you or your server by Discord Inc., YouTube, Google, Spotify, or any other platform;</li>
+          <li><strong>AI, Voice, &amp; Content Output:</strong> Any offensive, defamatory, inaccurate, hallucinatory, or infringing text, speech, or images generated through AI Chat modules, Microsoft Edge-TTS voice synthesis, or external APIs;</li>
           <li><strong>Economic &amp; Reputational Losses:</strong> Any loss of community standing, business revenue, user base, digital tokens, virtual goods, server partnerships, or goodwill;</li>
           <li><strong>Hardware &amp; Self-Hosting Costs:</strong> Any hardware component failure, CPU/memory exhaustion, network bandwidth overages, electricity costs, cloud hosting bills, or operating system panics resulting from compiling, self-hosting, or executing the open-source code;</li>
           <li><strong>Third-Party Content &amp; Streams:</strong> Any copyright claims, defamation, or obscenity arising from audio, text, or images streamed or synthesized through third-party services (Lavalink, YouTube, Edge-TTS, or AI APIs);</li>
@@ -556,9 +540,9 @@ body {
         </ul>
       </section>
 
-      <!-- Section 8 -->
-      <section id="sec-8" class="legal-section">
-        <h2><span class="legal-section-num">08.</span> Essential Mandatory Carve-Out (Enforceability Safeguard)</h2>
+      <!-- Section 9 -->
+      <section id="sec-9" class="legal-section">
+        <h2><span class="legal-section-num">09.</span> Essential Mandatory Carve-Out (Enforceability Safeguard)</h2>
         <p><strong>NOTHING IN THESE TERMS SHALL EXCLUDE OR LIMIT ANY LIABILITY OF THE DEVELOPER WHERE AND TO THE EXTENT SUCH EXCLUSION OR LIMITATION IS STRICTLY PROHIBITED BY MANDATORY, NON-EXCLUDABLE CONSUMER PROTECTION OR PUBLIC POLICY LAWS, INCLUDING:</strong></p>
         <ul>
           <li>Death or personal injury directly caused by proven gross negligence;</li>
@@ -568,26 +552,26 @@ body {
         <p><em>By incorporating this mandatory carve-out, you and the Developer agree that this limitation of liability is reasonable, proportionate, tailored to gratuitous community software, and shall be upheld to the maximum lawful extent in every court and tribunal worldwide.</em></p>
       </section>
 
-      <!-- Section 9 -->
-      <section id="sec-9" class="legal-section">
-        <h2><span class="legal-section-num">09.</span> Comprehensive Release, Covenant Not to Sue &amp; Third-Party Indemnification</h2>
+      <!-- Section 10 -->
+      <section id="sec-10" class="legal-section">
+        <h2><span class="legal-section-num">10.</span> Comprehensive Release, Covenant Not to Sue &amp; Third-Party Indemnification</h2>
         <ul>
-          <li><strong>Universal Release &amp; Discharge:</strong> You unconditionally, irrevocably, and forever release, acquit, discharge, and hold harmless the Developer (<code>mr.galixity.</code>), maintainers, contributors, and server hosts from any and all claims, liabilities, lawsuits, and damages of every nature (known or unknown) arising out of or related to the Services.</li>
-          <li><strong>Express Covenant Not to Sue:</strong> You expressly promise, warrant, and covenant that <strong>neither you, nor any person or entity acting on your behalf, will ever file, initiate, maintain, or assist in prosecuting any lawsuit, arbitration, or legal proceeding of any kind</strong> against the Released Parties in any court, tribunal, or arbitration forum worldwide concerning the Services.</li>
-          <li><strong>Broad Third-Party Indemnification:</strong> You agree to fully defend, indemnify, and hold harmless the Developer against any and all claims, liabilities, judgments, and legal expenses (including reasonable attorney fees) brought by server members, co-owners, or third parties concerning server moderation actions, message purges, or bot usage in your guild.</li>
+          <li><strong>Universal Release &amp; Discharge:</strong> You unconditionally, irrevocably, and forever release, acquit, discharge, and hold harmless the Developer (<code>mr.galixity.</code>), maintainers, contributors, and server hosts from any and all claims, liabilities, lawsuits, and damages of every nature (known or unknown) arising out of or related to ANY command, feature, or service of GalixiMix.</li>
+          <li><strong>Express Covenant Not to Sue:</strong> You expressly promise, warrant, and covenant that <strong>neither you, nor any person or entity acting on your behalf, will ever file, initiate, maintain, or assist in prosecuting any lawsuit, arbitration, or legal proceeding of any kind</strong> against the Released Parties in any court, tribunal, or arbitration forum worldwide concerning any command, feature, or service.</li>
+          <li><strong>Broad Third-Party Indemnification:</strong> You agree to fully defend, indemnify, and hold harmless the Developer against any and all claims, liabilities, judgments, and legal expenses (including reasonable attorney fees) brought by server members, co-owners, or third parties concerning server moderation actions, backup restorations, Anti-Nuke counteractions, message purges, or bot usage in your guild.</li>
           <li><strong>Class Action Waiver:</strong> YOU EXPRESSLY AND IRREVOCABLY WAIVE ANY RIGHT TO COMMENCE, JOIN, CONSOLIDATE, OR PARTICIPATE IN ANY CLASS ACTION, COLLECTIVE ACTION, MASS ARBITRATION, OR REPRESENTATIVE PROCEEDING AGAINST THE DEVELOPER ANYWHERE IN THE WORLD.</li>
         </ul>
       </section>
 
-      <!-- Section 10 -->
-      <section id="sec-10" class="legal-section">
-        <h2><span class="legal-section-num">10.</span> Operational Assumption of Risk for Server Cleanup &amp; Moderation</h2>
-        <p>You expressly acknowledge that moderation and cleanup commands (including <code>!clean</code>, <code>/clean</code>, channel wiping, role synchronization, and Anti-Nuke routines) perform mass modifications to Discord server states. Under the doctrine of <em>volenti non fit injuria</em> and international comparative law, you act as the sole human-in-the-loop directing the bot's execution. <strong>YOU VOLUNTARILY AND EXPRESSLY ASSUME 100% OF ALL OPERATIONAL RISKS ASSOCIATED WITH PURGING MESSAGES, CONFIGURING BOT PERMISSIONS, AND RUNNING AUTOMATION.</strong></p>
-      </section>
-
       <!-- Section 11 -->
       <section id="sec-11" class="legal-section">
-        <h2><span class="legal-section-num">11.</span> International Dispute Resolution, Governing Law &amp; Jurisdiction</h2>
+        <h2><span class="legal-section-num">11.</span> Operational Assumption of Risk for ALL Commands &amp; Automation</h2>
+        <p>You expressly acknowledge that invoking ANY command or activating ANY automated module permanently modifies Discord server states, member permissions, message histories, and role structures. Under the doctrine of <em>volenti non fit injuria</em> and international comparative law, you act as the sole human-in-the-loop directing the bot's execution. <strong>YOU VOLUNTARILY AND EXPRESSLY ASSUME 100% OF ALL OPERATIONAL RISKS ASSOCIATED WITH EXECUTING ANY COMMAND, RUNNING AUTOMATION, CONFIGURING PERMISSIONS, PURGING CONTENT, RESTORING BACKUPS, DEPLOYING SECURITY SHIELDS, STREAMING AUDIO, AND GENERATING AI OUTPUTS.</strong></p>
+      </section>
+
+      <!-- Section 12 -->
+      <section id="sec-12" class="legal-section">
+        <h2><span class="legal-section-num">12.</span> International Dispute Resolution, Governing Law &amp; Jurisdiction</h2>
         <ul>
           <li><strong>Governing Law:</strong> To the maximum extent permitted under private international law, these Terms and all disputes shall be governed exclusively by the laws of the <strong>State of Ohio, United States of America</strong>, without regard to conflict of law principles.</li>
           <li><strong>Exclusion of Treaties:</strong> The UN Convention on Contracts for the International Sale of Goods (CISG) and UCITA are expressly excluded.</li>
@@ -597,36 +581,36 @@ body {
         </ul>
       </section>
 
-      <!-- Section 12 -->
-      <section id="sec-12" class="legal-section">
-        <h2><span class="legal-section-num">12.</span> Worldwide Mandatory Consumer Rights &amp; Jurisdictional Savings Clause</h2>
+      <!-- Section 13 -->
+      <section id="sec-13" class="legal-section">
+        <h2><span class="legal-section-num">13.</span> Worldwide Mandatory Consumer Rights &amp; Jurisdictional Savings Clause</h2>
         <ul>
           <li><strong>Harmonization with Local Laws:</strong> Where local mandatory consumer protection laws (such as EU Directive 2019/770, UK Consumer Rights Act 2015, or Australian Consumer Law) prohibit the complete exclusion of certain statutory rights in gratuitous digital software, the Developer’s liability is confined to the minimum mandatory legal threshold.</li>
           <li><strong>Absolute Financial Liability Ceiling ($0.00 USD):</strong> In any jurisdiction where total exclusion of liability is deemed unenforceable, <strong>THE DEVELOPER'S AGGREGATE, CUMULATIVE FINANCIAL LIABILITY UNDER ALL THEORIES OF LAW COMBINED SHALL BE STRICTLY AND ABSOLUTELY CAPPED AT ZERO DOLLARS ($0.00 USD)</strong>, or the lowest mandatory statutory minimum, whichever is less.</li>
         </ul>
       </section>
 
-      <!-- Section 13 -->
-      <section id="sec-13" class="legal-section">
-        <h2><span class="legal-section-num">13.</span> International Export Controls &amp; Sanctions Compliance</h2>
-        <p>You represent and warrant that you are not located in, or a national of, any territory subject to comprehensive trade embargoes or sanctions administered by OFAC, the European Union, the United Kingdom, or the United Nations, and will not access or host the Services in violation of international export controls.</p>
-      </section>
-
       <!-- Section 14 -->
       <section id="sec-14" class="legal-section">
-        <h2><span class="legal-section-num">14.</span> Intellectual Property, Open Source License &amp; Copyright</h2>
-        <p>GalixiMix source code is released under the permissive open-source <strong>MIT License</strong>. "Discord" and associated marks are trademarks of Discord Inc. All third-party media and platform trademarks remain the property of their respective owners. Takedown notices compliant with DMCA / WIPO may be sent to the developer contact below.</p>
+        <h2><span class="legal-section-num">14.</span> International Export Controls &amp; Sanctions Compliance</h2>
+        <p>You represent and warrant that you are not located in, or a national of, any territory subject to comprehensive trade embargoes or sanctions administered by OFAC, the European Union, the United Kingdom, or the United Nations, and will not access or host the Services in violation of international export controls.</p>
       </section>
 
       <!-- Section 15 -->
       <section id="sec-15" class="legal-section">
-        <h2><span class="legal-section-num">15.</span> Severability, Blue-Pencil Reformation, Survival &amp; Controlling Language</h2>
-        <p>If any clause is held invalid by an international tribunal or court of competent jurisdiction, it shall be reformed or severed without affecting the validity and enforceability of the remaining provisions worldwide. These Terms are executed in <strong>English</strong>, which shall be the controlling language in all interpretations and legal proceedings.</p>
+        <h2><span class="legal-section-num">15.</span> Intellectual Property, Open Source License &amp; Copyright</h2>
+        <p>GalixiMix source code is released under the permissive open-source <strong>MIT License</strong>. "Discord" and associated marks are trademarks of Discord Inc. All third-party media and platform trademarks remain the property of their respective owners. Takedown notices compliant with DMCA / WIPO may be sent to the developer contact below.</p>
       </section>
 
       <!-- Section 16 -->
       <section id="sec-16" class="legal-section">
-        <h2><span class="legal-section-num">16.</span> Developer Contact Information &amp; Legal Notices</h2>
+        <h2><span class="legal-section-num">16.</span> Severability, Blue-Pencil Reformation, Survival &amp; Controlling Language</h2>
+        <p>If any clause is held invalid by an international tribunal or court of competent jurisdiction, it shall be reformed or severed without affecting the validity and enforceability of the remaining provisions worldwide. These Terms are executed in <strong>English</strong>, which shall be the controlling language in all interpretations and legal proceedings.</p>
+      </section>
+
+      <!-- Section 17 -->
+      <section id="sec-17" class="legal-section">
+        <h2><span class="legal-section-num">17.</span> Developer Contact Information &amp; Legal Notices</h2>
         <p>For questions, formal legal notices, or inquiries regarding these Universal Terms:</p>
         <ul>
           <li><strong>Discord Developer Contact:</strong> <code>mr.galixity.</code> (User ID: <code>982903360946577428</code>)</li>
@@ -657,7 +641,6 @@ body {
 
 {% block scripts %}
 <script nonce="{{ csp_nonce }}">
-// Scroll-Spy for Sticky Navigation Sidebar
 (function() {
   const links = document.querySelectorAll('.legal-nav-link');
   const sections = Array.from(links).map(link => {
