@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Terms of Service — GalixMix{% endblock %}
+{% block title %}International Terms of Service & Universal Legal Disclaimer — GalixMix{% endblock %}
 
 {% block seo %}
   <meta name="robots" content="index, follow">
-  <meta name="description" content="Terms of Service, Liability Release & Legal Disclaimer for the GalixMix Discord bot application.">
+  <meta name="description" content="International Terms of Service, Universal Legal Disclaimer, Worldwide Liability Release & Non-Commercial License for GalixMix.">
   <link rel="canonical" href="{{ site_url }}/terms">
 {% endblock %}
 
 {% block head %}
 <style>
 .legal-container {
-  max-width: 900px;
+  max-width: 960px;
   margin: 40px auto;
-  padding: 30px;
-  background: rgba(18, 20, 29, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 35px;
+  background: rgba(18, 20, 29, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   color: #e0e2ec;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.6;
-  backdrop-filter: blur(10px);
+  line-height: 1.65;
+  backdrop-filter: blur(12px);
 }
 .legal-container h1 {
   font-size: 2.2rem;
@@ -29,19 +29,21 @@
   margin-bottom: 20px;
 }
 .legal-container h2 {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   color: #a78bfa;
-  margin-top: 30px;
+  margin-top: 32px;
   margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 6px;
 }
 .legal-container h3 {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: #c4b5fd;
   margin-top: 20px;
 }
 .legal-container p, .legal-container li {
   color: #cbd5e1;
-  font-size: 1rem;
+  font-size: 0.98rem;
 }
 .legal-container ul {
   padding-left: 24px;
@@ -61,6 +63,13 @@
   color: #818cf8;
   text-decoration: underline;
 }
+.legal-container code {
+  background: rgba(0, 0, 0, 0.4);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #f1f5f9;
+  font-size: 0.9em;
+}
 .back-btn {
   display: inline-block;
   margin-bottom: 20px;
@@ -77,57 +86,91 @@
 {% block body %}
 <div class="legal-container">
   <a href="/" class="back-btn">← Back to GalixMix Home</a>
-  <h1>Terms of Service &amp; Legal Disclaimer</h1>
-  <p><span class="badge">Effective Date: November 22, 2026</span></p>
+  <h1>International Terms of Service &amp; Legal Disclaimer</h1>
+  <p><span class="badge">Effective Date: November 22, 2026</span> &nbsp; <span class="badge">Worldwide Jurisdiction</span></p>
 
-  <h2>1. Acceptance of Terms</h2>
-  <p>By adding, configuring, executing, hosting, running, or interacting with <strong>GalixiMix</strong> (including all associated bot instances, sub-bots, source code, web dashboard, and scripts), you agree to be legally bound by these Terms of Service. If you do not agree to these terms in their entirety, you must remove the bot from your server immediately and discontinue any use or hosting of the code.</p>
+  <h2>1. Global Scope &amp; Binding Agreement</h2>
+  <p>These Universal Terms of Service and Legal Disclaimer ("Terms") constitute a legally binding international agreement between you ("User", "Operator", "Server Administrator", "You") and the individual independent developer (<code>mr.galixity.</code>, "Developer", "We", "Us").</p>
+  <p>These Terms govern your access to, compilation of, deployment of, execution of, self-hosting of, interaction with, or use of the <strong>GalixiMix</strong> Discord bot, its associated sub-bots, background worker services, local voice workers, AI modules, administrative web dashboards, APIs, documentation, and open-source codebase (collectively, the "Services").</p>
+  <p><strong>BY INVITING THE BOT, RUNNING OR COMPILING THE SOURCE CODE, HOSTING AN INSTANCE, CONNECTING VIA OAUTH2, OR PERMITTING THE BOT TO OPERATE WITHIN ANY DISCORD GUILD, YOU UNCONDITIONALLY AND IRREVOCABLY AGREE TO BE BOUND BY THESE TERMS IN ALL JURISDICTIONS WORLDWIDE. IF YOU DO NOT AGREE, REMOVE THE BOT FROM YOUR SERVER IMMEDIATELY AND DISCONTINUE USE.</strong></p>
 
-  <h2>2. Independent Third-Party Status &amp; User Platform Responsibility</h2>
-  <p><strong>GalixiMix is an independent, non-commercial software project and is NOT affiliated with, sponsored by, endorsed by, or in any way representing Discord Inc.</strong></p>
+  <h2>2. Legal Nature of the Services: Non-Commercial &amp; Purely Gratuitous Offering</h2>
   <ul>
-    <li><strong>No Platform Enforcement:</strong> The developer is not Discord and does not police, enforce, mediate, or interpret third-party platform rules.</li>
-    <li><strong>Sole User Responsibility:</strong> You are solely, exclusively, and independently responsible for your own compliance with any applicable third-party platform rules, terms of service, and local laws. The developer assumes no duty of care or liability for user adherence to external platform guidelines.</li>
-    <li><strong>Eligibility:</strong> You must be at least 13 years of age (or the minimum legal age for digital consent in your jurisdiction) to use or host this software.</li>
+    <li><strong>Gratuitous Software (No Consideration):</strong> GalixiMix is created, maintained, and made available strictly as a free, open-source, non-profit, volunteer community project. <strong>No fees, subscriptions, monetary charges, microtransactions, commercial consideration, or payments of any kind are demanded, charged, or received.</strong></li>
+    <li><strong>Common Law Doctrine:</strong> Under Common Law (United States, United Kingdom, Canada, Australia, Commonwealth), the Services are provided completely without consideration. No commercial transaction occurs and no commercial contractual warranties are formed.</li>
+    <li><strong>Civil Law Doctrine:</strong> Under Civil Law systems (European Union / EEA, Latin America, Japan), the Services constitute a purely gratuitous, uncompensated provision of software (equivalent to a <em>donation / Schenkung</em>). Under such legal doctrines, the Developer’s liability is strictly limited to cases of proven intentional fraudulent malice (<em>Vorsatz / dolus directus</em>).</li>
   </ul>
 
-  <h2>3. Acceptable Use Policy</h2>
-  <p>You agree not to exploit, spam, overload, or reverse-engineer the bot or its hosting infrastructure. You agree not to use the bot's moderation, cleanup, or automated mass-action tools (such as <code>!clean</code>, <code>/clean</code>, Anti-Nuke, or recovery backups) to maliciously damage Discord servers or evade moderation.</p>
-
-  <h2>4. 100% Free Service &amp; Absolute Disclaimer of Warranties</h2>
-  <p><strong>GalixiMix is provided strictly on a 100% free, voluntary, non-commercial basis. We do not charge fees, require subscriptions, sell premium tiers, process financial transactions, or accept commercial consideration of any kind.</strong></p>
-  <p>Because no financial consideration or commercial contract exists, no statutory, commercial, or consumer product warranties attach to the software or services:</p>
+  <h2>3. Independent Third-Party Status &amp; Absence of Platform Agency</h2>
   <ul>
-    <li><strong>THE SERVICES AND CODE ARE PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITH ALL FAULTS, DEFECTS, AND ERRORS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.</strong></li>
-    <li>The developer expressly disclaims all warranties of merchantability, fitness for a particular purpose, non-infringement, continuous uptime, or error-free operation.</li>
-    <li>If mandatory laws in your jurisdiction do not allow the total exclusion of certain statutory warranties in gratuitous software, any such warranty is limited to the minimum extent permitted by law, and the developer's maximum cumulative liability is strictly capped at <strong>$0.00 (Zero USD)</strong>.</li>
+    <li><strong>Complete Independence from Discord:</strong> GalixiMix is an independent third-party software application. GalixiMix and its Developer are <strong>not affiliated with, associated with, authorized by, endorsed by, sponsored by, or in any way officially connected to Discord Inc.</strong>, Discord Netherlands B.V., or any of their affiliates.</li>
+    <li><strong>No Platform Policing Duty:</strong> The Developer is not Discord, does not act as an agent or representative of Discord Inc., and assumes <strong>zero duty, obligation, or responsibility to police, monitor, report, enforce, or mediate compliance with Discord’s Terms of Service, Community Guidelines, or Developer Policies</strong>.</li>
+    <li><strong>Sole User Responsibility:</strong> Users and Server Administrators are exclusively, solely, and independently responsible for their own conduct, content, server governance, and adherence to all external platform rules and local laws.</li>
   </ul>
 
-  <h2>5. Total Limitation of Liability</h2>
-  <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY LAW, UNDER NO CIRCUMSTANCES SHALL THE DEVELOPER (<code>mr.galixity.</code>), CONTRIBUTORS, OR SERVER HOSTS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, PUNITIVE, OR SPECIAL DAMAGES RESULTING FROM THE USE, CONFIGURATION, COMPILING, OR EXECUTION OF THIS BOT OR CODE.</strong></p>
-  <p>This limitation includes, without limitation:</p>
+  <h2>4. International Eligibility, Age Limits &amp; Minor Consent</h2>
   <ul>
-    <li>Accidental, automated, or command-driven message, channel, role, or server deletions (including via <code>!clean</code> or restore scripts).</li>
-    <li>Platform enforcement actions, rate limits, strikes, or bans issued by Discord Inc. or other third-party providers.</li>
-    <li>Loss of data, raid damage, token leakage from user misconfiguration, or loss of server ownership.</li>
-    <li>Any hardware, network, or server consequences arising from running, compiling, or self-hosting the software.</li>
+    <li><strong>Age Requirements:</strong> You must be at least 13 years of age, or the legal minimum age required in your country of residence to consent to digital processing without parental authorization (e.g. 13 in the US under COPPA; 13–16 in the European Union / UK under GDPR Article 8; or your local statutory threshold).</li>
+    <li><strong>Prohibition of Underage Access:</strong> Underage persons are strictly prohibited from configuring, using, or hosting this software. The Developer does not knowingly collect or retain data from children under applicable statutory consent ages.</li>
   </ul>
 
-  <h2>6. Comprehensive Release, Covenant Not to Sue &amp; Indemnification</h2>
-  <p><strong>To the maximum extent permitted by applicable law, you hereby unconditionally release, forever discharge, defend, indemnify, and hold harmless the developer (<code>mr.galixity.</code>), maintainers, contributors, and server hosts against any and all claims, liabilities, lawsuits, judgments, losses, and legal expenses (including attorney's fees) arising out of:</strong></p>
-  <ul>
-    <li>Your installation, self-hosting, configuration, compilation, or execution of the bot or codebase;</li>
-    <li>Any bulk message purges, deletions, role updates, or moderation actions performed by the bot (including via <code>!clean</code>, <code>/clean</code>, or Anti-Nuke);</li>
-    <li>Any dispute or third-party claim brought by server members, co-owners, or external parties regarding server ownership, moderation, or content;</li>
-    <li>Any violation of applicable laws or third-party platform rules.</li>
-  </ul>
-  <p><strong>Covenant Not to Sue &amp; Class Action Waiver:</strong> You expressly agree never to initiate, participate in, or assist with any lawsuit, arbitration, or class action against the developer arising out of or relating to this bot or software.</p>
+  <h2>5. Worldwide Acceptable Use &amp; Conduct Policy</h2>
+  <p>You agree NOT to use, configure, compile, or deploy the Services to: conduct illegal acts, launch cyberattacks or DDoS, bypass rate limits, harass, scrape unauthorized data, conduct unauthorized voice recording in multi-party consent jurisdictions, or use administrative cleanup tools (<code>!clean</code>, <code>/clean</code>, Anti-Nuke, or backups) to maliciously sabotage servers or evade moderation.</p>
 
-  <h2>7. Contact Information</h2>
-  <p>For questions or inquiries regarding these Terms, contact the developer:</p>
+  <h2>6. Worldwide Absolute Disclaimer of Warranties ("AS-IS" &amp; "AS-AVAILABLE")</h2>
+  <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW THROUGHOUT THE WORLD:</strong></p>
   <ul>
-    <li><strong>Discord:</strong> <code>mr.galixity.</code> (ID: <code>982903360946577428</code>)</li>
-    <li><strong>Dashboard:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
+    <li><strong>Strictly "AS-IS":</strong> THE SERVICES, SOFTWARE CODEBASE, DASHBOARD, SCRIPTS, AND DOCUMENTATION ARE PROVIDED STRICTLY ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS, WITH ALL FAULTS, DEFECTS, BUGS, AND ERRORS.</li>
+    <li>THE DEVELOPER AND CONTRIBUTORS EXPRESSLY AND SPECIFICALLY DISCLAIM ALL WARRANTIES, REPRESENTATIONS, CONDITIONS, AND GUARANTEES OF EVERY KIND, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OPERATIONAL RELIABILITY, UNINTERRUPTED AVAILABILITY, NON-INFRINGEMENT, OR FREEDOM FROM PROGRAM ERRORS.</li>
+    <li>NO WARRANTY IS MADE THAT CLEANUP COMMANDS (SUCH AS <code>!clean</code>), ROLE RESTORATIONS, OR ANTI-NUKE SYSTEMS WILL PREVENT DATA LOSS OR OPERATE WITHOUT ACCIDENTAL MESSAGE LOSS.</li>
+  </ul>
+
+  <h2>7. Universal Limitation of Liability &amp; Exclusion of Damages</h2>
+  <p><strong>TO THE MAXIMUM EXTENT PERMITTED UNDER APPLICABLE LAW IN ANY JURISDICTION WORLDWIDE, IN NO EVENT SHALL THE DEVELOPER (<code>mr.galixity.</code>), CONTRIBUTORS, MAINTAINERS, SERVER HOSTS, OR AFFILIATES BE LIABLE UNDER ANY LEGAL, EQUITABLE, TORT, CONTRACT, OR STATUTORY THEORY FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, PUNITIVE, OR EXEMPLARY DAMAGES WHATSOEVER.</strong></p>
+  <p>This universal liability exclusion encompasses, without limitation:</p>
+  <ul>
+    <li><strong>Server &amp; Content Deletion:</strong> Any automated or manual deletion, purging, or corruption of messages, roles, channels, or entire guilds (including via <code>!clean</code>, <code>/clean</code>, backup overwrites, or Anti-Nuke routines);</li>
+    <li><strong>Platform Enforcement:</strong> Account bans, server terminations, rate-limiting, or strikes issued by Discord Inc., YouTube, or third parties;</li>
+    <li><strong>Operational Losses:</strong> Lost data, downtime, business profits, community standing, or token compromise from user misconfiguration;</li>
+    <li><strong>Hardware &amp; Execution Costs:</strong> Any server crashes, cloud hosting expenses, electrical costs, or hardware damage arising from running, compiling, or self-hosting the code;</li>
+    <li><strong>Third-Party Media:</strong> Streams or outputs synthesized through Lavalink, YouTube, Edge-TTS, or AI APIs.</li>
+  </ul>
+
+  <h2>8. Worldwide Release, Covenant Not to Sue &amp; Third-Party Indemnification</h2>
+  <ul>
+    <li><strong>Universal Release:</strong> You hereby unconditionally and irrevocably release, acquit, discharge, and hold harmless the Developer (<code>mr.galixity.</code>), maintainers, contributors, and server hosts from any and all claims, liabilities, lawsuits, and damages of every nature (known or unknown) arising out of or related to the Services.</li>
+    <li><strong>Covenant Not to Sue:</strong> You expressly promise and covenant never to institute, initiate, maintain, or assist in prosecuting any lawsuit, arbitration, or legal proceeding of any kind against the Developer in any court or forum worldwide concerning the Services.</li>
+    <li><strong>Broad Third-Party Indemnification:</strong> You agree to defend, indemnify, and hold harmless the Developer against any and all claims, liabilities, judgments, and legal expenses (including reasonable attorney fees) brought by server members, co-owners, or third parties concerning server moderation actions, message purges, or bot usage in your guild.</li>
+    <li><strong>Class Action Waiver:</strong> YOU EXPRESSLY AND IRREVOCABLY WAIVE ANY RIGHT TO COMMENCE, JOIN, OR PARTICIPATE IN ANY CLASS ACTION, COLLECTIVE ACTION, OR REPRESENTATIVE PROCEEDING AGAINST THE DEVELOPER ANYWHERE IN THE WORLD.</li>
+  </ul>
+
+  <h2>9. Governing Law, International Jurisdiction &amp; Dispute Resolution</h2>
+  <ul>
+    <li><strong>Governing Law:</strong> To the maximum extent permitted by cross-border private international law, these Terms and all disputes arising from them shall be governed exclusively by the laws of the <strong>State of Ohio, United States of America</strong>, without regard to conflict of law principles.</li>
+    <li><strong>Exclusion of Treaties:</strong> The UN Convention on Contracts for the International Sale of Goods (CISG) and UCITA are expressly excluded.</li>
+    <li><strong>Exclusive Forum:</strong> Any legal action shall be instituted exclusively in the competent federal or state courts located in the United States.</li>
+  </ul>
+
+  <h2>10. Mandatory Consumer Rights &amp; Jurisdictional Savings Clause</h2>
+  <ul>
+    <li><strong>Non-Excludable Statutory Rights:</strong> Where local mandatory consumer protection laws (such as EU Directive 2019/770, UK Consumer Rights Act 2015, or Australian Consumer Law) prohibit the complete exclusion of certain statutory rights in gratuitous digital software, the Developer’s liability is limited to the minimum extent permitted by law (e.g. resupply of the service or intentional misconduct only).</li>
+    <li><strong>Absolute Financial Liability Cap ($0.00 USD):</strong> In any case where liability is found notwithstanding these Terms, <strong>THE DEVELOPER'S CUMULATIVE MONETARY LIABILITY UNDER ALL THEORIES OF LAW COMBINED SHALL BE STRICTLY AND ABSOLUTELY CAPPED AT ZERO DOLLARS ($0.00 USD)</strong>, or the lowest mandatory statutory minimum, whichever is less.</li>
+  </ul>
+
+  <h2>11. International Export Controls &amp; Sanctions</h2>
+  <p>You represent and warrant that you are not located in, or a national of, any territory subject to comprehensive trade embargoes or sanctions administered by OFAC, the European Union, the United Kingdom, or the United Nations, and will not access or host the Services in violation of international export controls.</p>
+
+  <h2>12. Intellectual Property, Open Source License &amp; Copyright</h2>
+  <p>GalixiMix source code is released under the permissive open-source <strong>MIT License</strong>. "Discord" and associated marks are trademarks of Discord Inc. All third-party media and platform trademarks remain the property of their respective owners. Takedown notices compliant with DMCA / WIPO may be sent to the developer contact below.</p>
+
+  <h2>13. Severability, Survival &amp; Controlling Language</h2>
+  <p>If any clause is held invalid by an international tribunal or court of competent jurisdiction, it shall be reformed or severed without affecting the validity and enforceability of the remaining provisions worldwide. These Terms are executed in <strong>English</strong>, which shall be the controlling language in all interpretations and legal proceedings.</p>
+
+  <h2>14. Contact Information &amp; Legal Notices</h2>
+  <p>For questions, formal notices, or inquiries regarding these International Terms:</p>
+  <ul>
+    <li><strong>Discord Contact:</strong> <code>mr.galixity.</code> (ID: <code>982903360946577428</code>)</li>
+    <li><strong>Dashboard Support:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
     <li><strong>GitHub Repository:</strong> <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener">https://github.com/ItsReallyGalixity/galiximix</a></li>
   </ul>
 </div>
