@@ -46,22 +46,29 @@ archive_bak/
 .DS_Store
 Thumbs.db
 
-# Live Bot Runtime Data (Do not commit)
+# Live Bot Runtime Data & Sensitive Directories (Do not commit)
 Servers/
 Global/
 backups/
 logs/
 cache/
 music_state/
+exports/
+recordings/
+recovery_keys/
+models/
 *.db
 *.sqlite
 galiximix.img
+analytics.json
+galaxy_notified_*.json
+tools/leveling_compare_report.json
 
 # Live runtime guild configurations (contain sensitive IDs/channels)
 modules/*Config.json
 modules/youtube_api_keys.json
 modules/config/
 
-# Downloaded binaries
+# Downloaded binaries & live service configs
 lavalink/Lavalink.jar
 lavalink/application.yml*
