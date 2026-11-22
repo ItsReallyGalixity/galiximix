@@ -17,9 +17,7 @@ from utils.disnake_modal import DiscordStyleModal
 #  Configuration                                                              #
 # --------------------------------------------------------------------------- #
 DEV_TEAM_IDS = {
-    397564843051188226,
-    1482252830407528502,
-    1511833091717464176,
+    982903360946577428,
 }
 
 BLACKLIST_FILE = "Servers/blacklist.json"

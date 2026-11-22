@@ -17,3 +17,4 @@ openai-whisper>=20250625
 soundfile>=0.13.1
 discord-ext-voice-recv>=0.5.2a179
 audioop-lts>=0.2.1; python_version >= "3.13"
+onnxruntime>=1.20

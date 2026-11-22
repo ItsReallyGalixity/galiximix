@@ -1965,6 +1965,7 @@ class Music(commands.Cog):
         return []
 
     async def _load_tracks_for_query(self, query: str) -> Tuple[List[wavelink.Playable], str, bool, int]:
+        await self.ensure_node_connected()
         resolved_query = query
 
         if self._is_spotify_playlist_url(query) or self._is_spotify_album_url(query):
@@ -2294,7 +2295,7 @@ class Music(commands.Cog):
         if ytdlp_tracks:
             return ytdlp_tracks
 
-        sources: List[Optional[wavelink.TrackSource]] = [wavelink.TrackSource.SoundCloud]
+        sources: List[Optional[wavelink.TrackSource]] = [wavelink.TrackSource.YouTube, None]
 
         search_queries = [
             f'"{title}" "{author}"',
@@ -2354,7 +2355,7 @@ class Music(commands.Cog):
             f"{title} {author}",
         ]
 
-        sources: List[Optional[wavelink.TrackSource]] = [wavelink.TrackSource.SoundCloud, None]
+        sources: List[Optional[wavelink.TrackSource]] = [wavelink.TrackSource.YouTube, None]
 
         candidates: List[wavelink.Playable] = []
         seen = set()
@@ -2430,19 +2431,22 @@ class Music(commands.Cog):
                 title, author, _duration_ms = metadata
                 resolved = f'"{title}" "{author}"'
                 logger.debug("Resolved Spotify URL to search query: %s", resolved)
-                return resolved, wavelink.TrackSource.SoundCloud
+                return resolved, wavelink.TrackSource.YouTube
             return query, None
 
         if re.match(r"^https?://", query, flags=re.IGNORECASE):
             return query, None
 
-        return query, wavelink.TrackSource.SoundCloud
+        return query, wavelink.TrackSource.YouTube
 
     def _node_is_connected(self) -> bool:
         try:
             node = wavelink.Pool.get_node()
-            status = str(getattr(node, "status", "")).upper()
-            return "CONNECTED" in status or status == ""
+            status = getattr(node, "status", None)
+            if status == wavelink.NodeStatus.CONNECTED:
+                return True
+            status_str = str(status or "").upper()
+            return status_str.endswith("CONNECTED") and "DISCONNECTED" not in status_str
         except Exception:
             return False
 
@@ -2504,7 +2508,7 @@ class Music(commands.Cog):
                 node = wavelink.Node(
                     uri=uri,
                     password=self.lavalink_password,
-                    retries=0,
+                    retries=5,
                 )
                 await wavelink.Pool.connect(nodes=[node], client=self.bot)
                 logger.info("Connected to Lavalink node at %s", uri)
@@ -2536,7 +2540,7 @@ class Music(commands.Cog):
             return None
 
         if not await self.ensure_node_connected():
-            await ctx.send("❌ Lavalink is not connected. Start the Lavalink server and try again.")
+            await ctx.send("❌ Lavalink is not connected. Start the Lavalink server and try again.", delete_after=10)
             return None
 
         player = self._get_existing_player(ctx.guild)
@@ -3033,7 +3037,7 @@ class Music(commands.Cog):
     @commands.command(name="play", aliases=["p"])
     async def play(self, ctx, *, query: str):
         if not ctx.author.voice:
-            return await ctx.send("❌ Join a voice channel first.")
+            return await ctx.send("❌ Join a voice channel first.", delete_after=10)
 
         songs, now_song, error, metadata = await self._queue_query(ctx.author, query)
         if error:
@@ -3065,15 +3069,15 @@ class Music(commands.Cog):
     @library.command(name="load", aliases=["play"])
     async def library_load(self, ctx, *, name: str):
         if not ctx.author.voice:
-            return await ctx.send("❌ Join a voice channel first.")
+            return await ctx.send("❌ Join a voice channel first.", delete_after=10)
 
         entry = await self._get_user_library_entry(ctx.author.id, name)
         if not entry:
-            return await ctx.send(f"❌ No saved item named **{name.strip()}**.")
+            return await ctx.send(f"❌ No saved item named **{name.strip()}**.", delete_after=10)
 
         query = str(entry.get("query") or "").strip()
         if not query:
-            return await ctx.send("❌ That saved item is empty.")
+            return await ctx.send("❌ That saved item is empty.", delete_after=10)
 
         songs, now_song, error, metadata = await self._queue_query(ctx.author, query)
         if error:
@@ -3110,7 +3114,7 @@ class Music(commands.Cog):
     @commands.is_owner()
     async def librarycode_generate(self, ctx, bonus_slots: int, quantity: int = 1):
         if bonus_slots <= 0:
-            return await ctx.send("❌ Bonus slots must be greater than 0.")
+            return await ctx.send("❌ Bonus slots must be greater than 0.", delete_after=10)
 
         quantity = max(1, min(quantity, 25))
         created_codes = await self._create_library_upgrade_codes(ctx.author.id, bonus_slots, quantity)
@@ -3122,7 +3126,7 @@ class Music(commands.Cog):
 
         try:
             await ctx.author.send(message)
-            await ctx.send("✅ Generated the codes and sent them to your DMs.")
+            await ctx.send("✅ Generated the codes and sent them to your DMs.", delete_after=10)
         except discord.HTTPException:
             await ctx.send(message)
 
@@ -3131,7 +3135,7 @@ class Music(commands.Cog):
     async def librarycode_info(self, ctx, *, code: str):
         code_info = await self._get_library_code_info(code)
         if not code_info:
-            return await ctx.send("❌ Code not found.")
+            return await ctx.send("❌ Code not found.", delete_after=10)
         await ctx.send(embed=self._build_library_code_info_embed(code_info))
 
     @librarycode.command(name="revoke")
@@ -3145,7 +3149,7 @@ class Music(commands.Cog):
         player = self._get_existing_player(ctx.guild)
 
         if not player or (not player.playing and not player.paused):
-            return await ctx.send("❌ Nothing playing.")
+            return await ctx.send("❌ Nothing playing.", delete_after=10)
 
         next_song = await self._skip_current_track(player)
         if next_song:
@@ -3235,11 +3239,11 @@ class Music(commands.Cog):
         matched = next((k for k in self.audio_filters if k.lower() == name.lower()), None)
         if not matched:
             options = ", ".join(self.audio_filters.keys())
-            return await ctx.send(f"❌ Unknown filter. Options: {options}")
+            return await ctx.send(f"❌ Unknown filter. Options: {options}", delete_after=10)
 
         player = self._get_existing_player(ctx.guild)
         if not player:
-            return await ctx.send("❌ Nothing is playing.")
+            return await ctx.send("❌ Nothing is playing.", delete_after=10)
 
         self.active_filters[ctx.guild.id] = matched
         await self._apply_lavalink_filter(player, matched)
@@ -3249,19 +3253,19 @@ class Music(commands.Cog):
     @commands.command(name="join")
     async def join(self, ctx):
         if not ctx.author.voice:
-            return await ctx.send("❌ Join a VC first.")
+            return await ctx.send("❌ Join a VC first.", delete_after=10)
 
         if not await self.ensure_node_connected():
-            return await ctx.send("❌ Lavalink is not connected. Start the Lavalink server and try again.")
+            return await ctx.send("❌ Lavalink is not connected. Start the Lavalink server and try again.", delete_after=10)
 
         existing = self._get_existing_player(ctx.guild)
         if existing:
             if getattr(existing, "channel", None) != ctx.author.voice.channel:
                 await existing.move_to(ctx.author.voice.channel)
-            return await ctx.send("✅ Joined.")
+            return await ctx.send("✅ Joined.", delete_after=10)
 
         await ctx.author.voice.channel.connect(cls=LavalinkPlayer)
-        await ctx.send("✅ Joined.")
+        await ctx.send("✅ Joined.", delete_after=10)
 
     @commands.slash_command(name="music", description="Open the music controller.")
     async def music_controller(self, ctx):

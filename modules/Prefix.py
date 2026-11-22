@@ -46,20 +46,20 @@ class PrefixCog(commands.Cog):
         str):
         """Set a custom prefix for the current guild. Administrator only."""
         if not ctx.guild:
-            return await ctx.send("❌ This command can only be used in a server.")
+            return await ctx.send("❌ This command can only be used in a server.", delete_after=10)
 
         new_prefix = new_prefix.strip()
         if not new_prefix:
-            return await ctx.send("❌ Prefix cannot be empty.")
+            return await ctx.send("❌ Prefix cannot be empty.", delete_after=10)
         if len(new_prefix) > 10:
-            return await ctx.send("❌ Prefix is too long (max 10 characters).")
+            return await ctx.send("❌ Prefix is too long (max 10 characters).", delete_after=10)
 
         data = load_prefixes()
         data[str(ctx.guild.id)] = new_prefix
         try:
             save_prefixes(data)
         except Exception as exc:
-            return await ctx.send(f"❌ Failed to save prefix: {exc}")
+            return await ctx.send(f"❌ Failed to save prefix: {exc}", delete_after=10)
 
         # Verify file was written and report back absolute path (useful in Docker)
         try:
@@ -68,12 +68,12 @@ class PrefixCog(commands.Cog):
                 saved = json.load(fh)
             saved_val = saved.get(str(ctx.guild.id))
         except Exception as exc:
-            return await ctx.send(f"⚠️ Prefix saved but verification failed: {exc}")
+            return await ctx.send(f"⚠️ Prefix saved but verification failed: {exc}", delete_after=10)
 
         if saved_val == new_prefix:
-            await ctx.send(f"✅ Prefix for **{ctx.guild.name}** set to: `{new_prefix}`\nSaved to: `{abspath}`")
+            await ctx.send(f"✅ Prefix for **{ctx.guild.name}** set to: `{new_prefix}`\nSaved to: `{abspath}`", delete_after=10)
         else:
-            await ctx.send(f"⚠️ Prefix reported as set but verification mismatch. Intended: `{new_prefix}`, on disk: `{saved_val}`\nPath: `{abspath}`")
+            await ctx.send(f"⚠️ Prefix reported as set but verification mismatch. Intended: `{new_prefix}`, on disk: `{saved_val}`\nPath: `{abspath}`", delete_after=10)
 
     @commands.slash_command(name="showprefix", description="Show this server's current prefix")
     async def showprefix(self, ctx):
@@ -107,14 +107,14 @@ class PrefixCog(commands.Cog):
     async def resetprefix(self, ctx):
         """Remove a custom prefix for the current guild (Administrator only)."""
         if not ctx.guild:
-            return await ctx.send("❌ This command can only be used in a server.")
+            return await ctx.send("❌ This command can only be used in a server.", delete_after=10)
 
         data = load_prefixes()
         gid = str(ctx.guild.id)
         if gid in data:
             data.pop(gid)
             save_prefixes(data)
-            await ctx.send(f"✅ Custom prefix removed. This server now uses the default prefix.")
+            await ctx.send(f"✅ Custom prefix removed. This server now uses the default prefix.", delete_after=10)
         else:
             await ctx.send(f"ℹ️ This server does not have a custom prefix set.")
 

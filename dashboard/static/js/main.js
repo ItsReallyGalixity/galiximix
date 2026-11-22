@@ -61,8 +61,10 @@
 
   let lastShot = 0;
   function maybeShoot(t) {
-    if (t - lastShot > (Math.random() * 4000 + 2000)) {
-      shooters.push(mkShooter());
+    // Keep the sky active: a new streak every 0.8–1.8s, with occasional pairs.
+    if (t - lastShot > (Math.random() * 1000 + 800)) {
+      const burst = Math.random() < 0.35 ? 2 : 1;
+      for (let i = 0; i < burst; i++) shooters.push(mkShooter());
       lastShot = t;
     }
   }

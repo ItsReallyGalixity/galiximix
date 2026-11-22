@@ -1332,7 +1332,7 @@ class AdvancedLeveling(commands.Cog):
         data["guilds"][str(ctx.guild.id)][str(member.id)] = user_data
         save_leveling_data(data)
         
-        await ctx.send(f"✅ Set **{member.name}**'s level to **{level}**!")
+        await ctx.send(f"✅ Set **{member.name}**'s level to **{level}**!", delete_after=10)
     
     @commands.command(name="addxp", description="Add XP to a user (admin).")
     @commands.has_guild_permissions(administrator=True)
@@ -1359,7 +1359,7 @@ class AdvancedLeveling(commands.Cog):
         data["guilds"][str(ctx.guild.id)][str(member.id)] = user_data
         save_leveling_data(data)
         
-        await ctx.send(f"✅ Reset **{member.name}**'s level!")
+        await ctx.send(f"✅ Reset **{member.name}**'s level!", delete_after=10)
     
     # -------------------- Level Roles --------------------
     
@@ -1394,7 +1394,7 @@ class AdvancedLeveling(commands.Cog):
         
         LevelingConfig.update_guild_config(ctx.guild.id, {"level_roles": level_roles})
         
-        await ctx.send(f"✅ When users reach level **{level}**, they'll get **{role.mention}**!")
+        await ctx.send(f"✅ When users reach level **{level}**, they'll get **{role.mention}**!", delete_after=10)
     
     @levelroles.command(name="remove")
     async def levelroles_remove(self, ctx, level:
@@ -1406,7 +1406,7 @@ class AdvancedLeveling(commands.Cog):
         if str(level) in level_roles:
             del level_roles[str(level)]
             LevelingConfig.update_guild_config(ctx.guild.id, {"level_roles": level_roles})
-            await ctx.send(f"✅ Removed level role for level **{level}**!")
+            await ctx.send(f"✅ Removed level role for level **{level}**!", delete_after=10)
         else:
             await ctx.send(f"No level role set for level **{level}**.")
     
@@ -1445,7 +1445,7 @@ class AdvancedLeveling(commands.Cog):
             "max_xp_per_message": max_xp
         })
         
-        await ctx.send(f"✅ XP per message: **{min_xp}** - **{max_xp}**")
+        await ctx.send(f"✅ XP per message: **{min_xp}** - **{max_xp}**", delete_after=10)
     
     @xpsettings.command(name="cooldown")
     async def xpsettings_cooldown(self, ctx, seconds:
@@ -1456,7 +1456,7 @@ class AdvancedLeveling(commands.Cog):
         
         LevelingConfig.update_guild_config(ctx.guild.id, {"xp_cooldown_seconds": seconds})
         
-        await ctx.send(f"✅ XP cooldown set to **{seconds}** seconds!")
+        await ctx.send(f"✅ XP cooldown set to **{seconds}** seconds!", delete_after=10)
     
     @xpsettings.command(name="announce")
     async def xpsettings_announce(self, ctx, toggle:
@@ -1464,10 +1464,10 @@ class AdvancedLeveling(commands.Cog):
         """Toggle level up announcements."""
         if toggle.lower() in ["on", "true", "yes"]:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_announce": True})
-            await ctx.send("✅ Level up announcements enabled!")
+            await ctx.send("✅ Level up announcements enabled!", delete_after=10)
         else:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_announce": False})
-            await ctx.send("❌ Level up announcements disabled!")
+            await ctx.send("❌ Level up announcements disabled!", delete_after=10)
     
     @xpsettings.command(name="dm")
     async def xpsettings_dm(self, ctx, toggle:
@@ -1475,10 +1475,10 @@ class AdvancedLeveling(commands.Cog):
         """Toggle level up DMs."""
         if toggle.lower() in ["on", "true", "yes"]:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_dm": True})
-            await ctx.send("✅ Level up DMs enabled!")
+            await ctx.send("✅ Level up DMs enabled!", delete_after=10)
         else:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_dm": False})
-            await ctx.send("❌ Level up DMs disabled!")
+            await ctx.send("❌ Level up DMs disabled!", delete_after=10)
     
     @xpsettings.command(name="channel")
     async def xpsettings_channel(self, ctx, channel:
@@ -1486,10 +1486,10 @@ class AdvancedLeveling(commands.Cog):
         """Set level up announcement channel."""
         if channel is None:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_channel": None})
-            await ctx.send("✅ Level up channel cleared!")
+            await ctx.send("✅ Level up channel cleared!", delete_after=10)
         else:
             LevelingConfig.update_guild_config(ctx.guild.id, {"levelup_channel": str(channel.id)})
-            await ctx.send(f"✅ Level up channel set to {channel.mention}!")
+            await ctx.send(f"✅ Level up channel set to {channel.mention}!", delete_after=10)
     
     # -------------------- Economy Commands --------------------
     
@@ -1569,7 +1569,7 @@ class AdvancedLeveling(commands.Cog):
         EconomyConfig.adjust_coins(ctx.author.id, ctx.guild.id, -amount, spent=True)
         EconomyConfig.adjust_coins(member.id, ctx.guild.id, amount, earned=True)
         
-        await ctx.send(f"✅ You paid **{amount}** coins to **{member.name}**!")
+        await ctx.send(f"✅ You paid **{amount}** coins to **{member.name}**!", delete_after=10)
 
     @commands.command(name="shop", description="View available shop items.")
     async def shop(self, ctx):
@@ -1713,7 +1713,7 @@ class AdvancedLeveling(commands.Cog):
         data["global"]["shop_items"] = shop_items
         EconomyConfig.save(data)
 
-        await ctx.send(f"✅ Removed **{item_name}** from the shop.")
+        await ctx.send(f"✅ Removed **{item_name}** from the shop.", delete_after=10)
 
     # -------------------- Marketplace (User Black Market) --------------------
 
@@ -2644,7 +2644,7 @@ class AdvancedLeveling(commands.Cog):
         if str(level) in rewards:
             del rewards[str(level)]
             LevelingConfig.update_guild_config(ctx.guild.id, {"rewards": rewards})
-            await ctx.send(f"✅ Removed reward for level **{level}**!")
+            await ctx.send(f"✅ Removed reward for level **{level}**!", delete_after=10)
         else:
             await ctx.send(f"No reward set for level **{level}**.")
     
@@ -2801,7 +2801,7 @@ class AdvancedLeveling(commands.Cog):
         
         LevelingConfig.update_guild_config(ctx.guild.id, {"multipliers": multipliers})
         
-        await ctx.send(f"✅ XP multiplier for {role.mention} set to **{multiplier}x**!")
+        await ctx.send(f"✅ XP multiplier for {role.mention} set to **{multiplier}x**!", delete_after=10)
     
     @multiplier.command(name="channel")
     async def multiplier_channel(self, ctx, channel:
@@ -2816,7 +2816,7 @@ class AdvancedLeveling(commands.Cog):
         
         LevelingConfig.update_guild_config(ctx.guild.id, {"multipliers": multipliers})
         
-        await ctx.send(f"✅ XP multiplier for {channel.mention} set to **{multiplier}x**!")
+        await ctx.send(f"✅ XP multiplier for {channel.mention} set to **{multiplier}x**!", delete_after=10)
     
     @multiplier.command(name="remove")
     async def multiplier_remove(self, ctx, target_id:
@@ -2828,7 +2828,7 @@ class AdvancedLeveling(commands.Cog):
         if str(target_id) in multipliers:
             del multipliers[str(target_id)]
             LevelingConfig.update_guild_config(ctx.guild.id, {"multipliers": multipliers})
-            await ctx.send(f"✅ Removed multiplier!")
+            await ctx.send(f"✅ Removed multiplier!", delete_after=10)
         else:
             await ctx.send("Multiplier not found.")
 

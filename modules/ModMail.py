@@ -245,7 +245,7 @@ class ModMail(commands.Cog):
             return
         cfg["banned"].remove(user.id)
         save_config(self.config)
-        await ctx.send(f"✅ User {user.mention} has been unbanned from ModMail in this server.")
+        await ctx.send(f"✅ User {user.mention} has been unbanned from ModMail in this server.", delete_after=10)
 
     @commands.slash_command(name="modmail_reply", description="Reply to the user in this ModMail thread (Mod or higher)")
     async def modmail_reply(self, ctx, *, message: str):

@@ -1,10 +1,11 @@
-
-# Environment variables
+# Environment variables & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+*.cred
+*.key
+*.pem
 
-# Python
+# Python bytecode & virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
@@ -25,30 +26,42 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-
-# Virtual environments
 venv/
 ENV/
 env/
 .venv/
-.venv-1/
+.venv*/
 venv_new/
 
-# IDE
+# IDE & Editor artifacts
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
+*.bak*
+archive_bak/
 
-# OS
+# Operating System files
 .DS_Store
 Thumbs.db
 
-# Bot data
+# Live Bot Runtime Data (Do not commit)
+Servers/
+Global/
+backups/
+logs/
+cache/
+music_state/
 *.db
 *.sqlite
-*.json
-music_state/
+galiximix.img
 
-# Downloaded by setup_lavalink_ubuntu.sh, not source
+# Live runtime guild configurations (contain sensitive IDs/channels)
+modules/*Config.json
+modules/youtube_api_keys.json
+modules/config/
+
+# Downloaded binaries
 lavalink/Lavalink.jar
+lavalink/application.yml*

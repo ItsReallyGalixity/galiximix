@@ -9,47 +9,210 @@ Requires environment variables:
 """
 
 import os
+import re
 import json
 import time
+import zlib
 import base64
 import hashlib
 import secrets
+from datetime import timedelta
+from urllib.parse import urlparse
 from pathlib import Path
 from functools import wraps
 
 import requests
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from itsdangerous import BadSignature
 from flask import (
-    Flask, session, redirect, request,
-    render_template, jsonify, url_for, flash
+    Flask, session, redirect, request, g,
+    render_template, jsonify, url_for, flash, Response
 )
+from flask.sessions import SecureCookieSessionInterface
 from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-load_dotenv(Path(__file__).parent.parent / ".env")
+def _load_secrets_env():
+    """Load secrets from the systemd-decrypted credential (a private tmpfs file,
+    never on disk) when running under the unit; fall back to a local .env for
+    manual/dev runs. The plaintext .env is not required in production."""
+    cred_dir = os.getenv("CREDENTIALS_DIRECTORY")
+    if cred_dir:
+        cred = Path(cred_dir) / "galiximix-env"
+        if cred.is_file():
+            load_dotenv(cred, override=False)
+            return
+    load_dotenv(Path(__file__).parent.parent / ".env", override=False)
+
+_load_secrets_env()
 
 # ── App setup ─────────────────────────────────────────────────────────────────
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.secret_key = os.getenv("DASHBOARD_SECRET_KEY", secrets.token_hex(32))
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Derive a stable Fernet key from the secret key so tokens survive restarts
-# as long as DASHBOARD_SECRET_KEY is set in the environment.
-_raw = app.secret_key if isinstance(app.secret_key, bytes) else app.secret_key.encode()
-_fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(_raw).digest()))
+# ── Secret / key management ──────────────────────────────────────────────────
+# One high-entropy root secret (DASHBOARD_SECRET_KEY) is the sole trust anchor.
+# Every key the app uses is derived from it with HKDF-SHA256 and a distinct
+# `info` label, so the session-cookie key, the at-rest key and the Flask signing
+# key are cryptographically independent — compromise of one does not yield the
+# others. In production the root secret MUST be provided; we never silently fall
+# back to a random per-boot value (that would make every restart lock users out
+# and, worse, rotate the at-rest key).
+_ROOT_SECRET = os.getenv("DASHBOARD_SECRET_KEY", "")
+if len(_ROOT_SECRET) < 32:
+    if os.getenv("DASHBOARD_DEBUG", "false").lower() == "true":
+        _ROOT_SECRET = secrets.token_hex(32)   # dev only
+    else:
+        raise RuntimeError(
+            "DASHBOARD_SECRET_KEY must be set to a random value of >=32 chars. "
+            "Generate one with: python -c \"import secrets;print(secrets.token_urlsafe(48))\""
+        )
 
-def _encrypt_token(token: str) -> str:
-    return _fernet.encrypt(token.encode()).decode()
+def _derive_key(label: bytes) -> bytes:
+    """Return a urlsafe-base64 32-byte key bound to `label` (Fernet-compatible)."""
+    raw = HKDF(
+        algorithm=hashes.SHA256(), length=32,
+        salt=b"galiximix-dashboard::v1", info=label,
+    ).derive(_ROOT_SECRET.encode())
+    return base64.urlsafe_b64encode(raw)
 
-def _decrypt_token(encrypted: str) -> str:
+_fernet = Fernet(_derive_key(b"at-rest-data-v1"))              # encrypt-at-rest
+_session_fernet = Fernet(_derive_key(b"session-cookie-v1"))    # opaque session cookie
+app.secret_key = _derive_key(b"flask-signing-v1")             # kept non-empty for Flask
+
+def _encrypt(value: str) -> str:
+    return _fernet.encrypt(value.encode()).decode()
+
+def _decrypt(blob: str) -> str:
     try:
-        return _fernet.decrypt(encrypted.encode()).decode()
+        return _fernet.decrypt(blob.encode()).decode()
     except (InvalidToken, Exception):
         return ""
-app.config["SESSION_COOKIE_SECURE"] = True
-app.config["SESSION_COOKIE_HTTPONLY"] = True
+
+# ── Encrypted, opaque, self-expiring session cookie ─────────────────────────
+# Flask's default session cookie is *signed* (tamper-proof) but the payload is
+# plaintext base64 — anyone with the cookie can read the user id, name and the
+# full list of guilds they administer. We replace the serializer so the cookie
+# body is Fernet-encrypted (AES-128-CBC + HMAC + timestamp). The cookie becomes
+# an opaque blob; it also self-expires via Fernet's TTL.
+class _EncryptedSessionSerializer:
+    def dumps(self, obj) -> str:
+        packed = zlib.compress(json.dumps(obj, separators=(",", ":")).encode(), 9)
+        return _session_fernet.encrypt(packed).decode()
+
+    def loads(self, blob, max_age=None):
+        try:
+            raw = _session_fernet.decrypt(
+                blob.encode() if isinstance(blob, str) else blob,
+                ttl=max_age,
+            )
+        except Exception as exc:                       # tampered / expired / wrong key
+            raise BadSignature("invalid session") from exc
+        try:
+            raw = zlib.decompress(raw)
+        except zlib.error:
+            pass                                       # legacy uncompressed session
+        return json.loads(raw)
+
+class EncryptedCookieSessionInterface(SecureCookieSessionInterface):
+    def get_signing_serializer(self, app):
+        if not app.secret_key:
+            return None
+        return _EncryptedSessionSerializer()
+
+app.session_interface = EncryptedCookieSessionInterface()
+
+app.config.update(
+    SESSION_COOKIE_NAME="__Host-gmixsess",   # browser-enforced: Secure + Path=/ + no Domain
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",           # blocks cross-site POST/PATCH/DELETE cookie send
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=4),
+    SESSION_REFRESH_EACH_REQUEST=False,
+    MAX_CONTENT_LENGTH=26 * 1024 * 1024,     # 26 MB request-body cap
+    JSON_SORT_KEYS=False,
+)
+
+# Hosts allowed to originate state-changing requests (CSRF hard stop).
+_ALLOWED_HOSTS = {
+    h.strip().lower()
+    for h in os.getenv(
+        "DASHBOARD_ALLOWED_HOSTS",
+        urlparse(os.getenv("DISCORD_REDIRECT_URI", "")).hostname or "",
+    ).split(",")
+    if h.strip()
+}
+
+_SNOWFLAKE = re.compile(r"^\d{15,20}$")
+_INVITE_CODE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+
+@app.before_request
+def _harden_request():
+    # 0. Per-request CSP nonce so inline <script> blocks can be whitelisted
+    #    individually instead of blanket-allowing 'unsafe-inline' for scripts.
+    g.csp_nonce = secrets.token_urlsafe(18)
+
+    # 1. Reject malformed IDs in the route (path-injection / SSRF into Discord API).
+    for key, val in (request.view_args or {}).items():
+        if key.endswith("_id") and not _SNOWFLAKE.match(str(val)):
+            return jsonify({"error": f"invalid {key}"}), 400
+        if key == "invite_code" and not _INVITE_CODE.match(str(val)):
+            return jsonify({"error": "invalid invite_code"}), 400
+
+    # 2. CSRF: for anything that mutates state, require a same-origin Origin/Referer.
+    if request.method not in ("GET", "HEAD", "OPTIONS") and _ALLOWED_HOSTS:
+        src = request.headers.get("Origin") or request.headers.get("Referer") or ""
+        host = urlparse(src).hostname if src else None
+        if host is None or host.lower() not in _ALLOWED_HOSTS:
+            return jsonify({"error": "cross-origin request blocked"}), 403
+
+@app.context_processor
+def _inject_csp_nonce():
+    return {"csp_nonce": getattr(g, "csp_nonce", ""), "site_url": SITE_URL}
+
+# Search engines: only the public landing page (plus robots.txt / sitemap.xml)
+# belongs in results. Everything else is login-gated or an API, so it gets an
+# X-Robots-Tag: noindex header regardless of what robots.txt says.
+SITE_URL = os.getenv("PUBLIC_SITE_URL", "https://gmix.galixityservices.xyz").rstrip("/")
+_INDEXABLE_PATHS = {"/", "/robots.txt", "/sitemap.xml"}
+
+@app.after_request
+def _security_headers(resp):
+    if not request.path.startswith("/static/") and (
+        request.path not in _INDEXABLE_PATHS or resp.status_code >= 400
+    ):
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    resp.headers["Permissions-Policy"] = (
+        "geolocation=(), microphone=(), camera=(), payment=(), usb=(), "
+        "accelerometer=(), gyroscope=(), magnetometer=()"
+    )
+    nonce = getattr(g, "csp_nonce", "")
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; "
+        "object-src 'none'; form-action 'self'; "
+        # Modern browsers honour the split directives: only nonce-tagged
+        # <script> elements run (blocks any injected <script>), while inline
+        # event handlers keep working. Legacy browsers fall back to script-src.
+        f"script-src-elem 'self' 'nonce-{nonce}' https://www.youtube.com; "
+        "script-src-attr 'unsafe-inline'; "
+        f"script-src 'self' 'nonce-{nonce}' 'unsafe-inline' https://www.youtube.com; "
+        "style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
+        "img-src 'self' data: https://cdn.discordapp.com https://*.discordapp.net; "
+        "media-src 'self' https://cdn.discordapp.com https://*.discordapp.net; "
+        "connect-src 'self'; worker-src 'self' blob:; "
+        "frame-src https://www.youtube.com https://www.youtube-nocookie.com; "
+        "upgrade-insecure-requests"
+    )
+    resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -63,7 +226,7 @@ _owner_ids_env = os.getenv("DASHBOARD_OWNER_IDS", "")
 BOT_OWNER_IDS: set[int] = (
     {int(x.strip()) for x in _owner_ids_env.split(",") if x.strip().isdigit()}
     if _owner_ids_env
-    else {1482252830407528502, 1511833091717464176}
+    else {982903360946577428}
 )
 
 SCOPES = "identify guilds"
@@ -203,20 +366,65 @@ def dev_required(f):
         return f(*args, **kwargs)
     return decorated
 
+def _live_member_can_manage(guild_id: str, user_id: str):
+    """Check RIGHT NOW (via the bot token) whether user_id still has
+    Manage Server / Administrator in guild_id. Returns True/False, or None if
+    Discord could not be reached (caller decides how to treat that).
+
+    This is what closes the "owner removes my admin role while my dashboard
+    tab is still open" gap — the session's captured permission list is only
+    trusted for reads; every write is re-authorised against live Discord."""
+    if int(user_id) in BOT_OWNER_IDS:
+        return True
+
+    ck = f"liveperm_{guild_id}_{user_id}"
+    cached = _cache_get(ck)
+    if cached is not None:
+        return cached
+
+    try:
+        info = _get_guild_info(guild_id) or {}
+        if str(info.get("owner_id")) == str(user_id):
+            _cache_set(ck, True, ttl=30)
+            return True
+
+        r = requests.get(
+            f"{DISCORD_API}/guilds/{guild_id}/members/{user_id}",
+            headers=_bot_headers(), timeout=6,
+        )
+        if r.status_code == 404:           # not in the guild any more
+            _cache_set(ck, False, ttl=30)
+            return False
+        if not r.ok:
+            return None                    # transient — let caller fall back
+
+        member_role_ids = set(map(str, r.json().get("roles", [])))
+        perms = 0
+        for role in _get_guild_roles(guild_id):
+            if str(role.get("id")) == str(guild_id) or str(role.get("id")) in member_role_ids:
+                perms |= int(role.get("permissions", 0))
+        allowed = bool((perms & ADMINISTRATOR) or (perms & MANAGE_GUILD))
+        _cache_set(ck, allowed, ttl=30)
+        return allowed
+    except requests.RequestException:
+        return None
+
 def _guild_access_required(f):
-    """Decorator that checks user is admin in the guild and bot is present."""
+    """User must (still) be admin in the guild. Reads trust the session's
+    captured permission snapshot; writes are re-checked against live Discord."""
     @wraps(f)
     def decorated(guild_id, *args, **kwargs):
         if "user" not in session:
             return jsonify({"error": "unauthenticated"}), 401
-        guilds = session.get("guilds", [])
-        match = next((g for g in guilds if g["id"] == guild_id), None)
-        if not match:
+        is_owner = int(session["user"]["id"]) in BOT_OWNER_IDS
+        if str(guild_id) not in session.get("gids", []) and not is_owner:
             return jsonify({"error": "no access"}), 403
-        perms = int(match.get("permissions", 0))
-        if not ((perms & MANAGE_GUILD) or (perms & ADMINISTRATOR)):
-            if int(session["user"]["id"]) not in BOT_OWNER_IDS:
-                return jsonify({"error": "insufficient permissions"}), 403
+
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            live = _live_member_can_manage(guild_id, session["user"]["id"])
+            if live is False:
+                return jsonify({"error": "your access to this server was revoked"}), 403
+            # live is None → Discord unreachable → fall back to session check (already passed)
         return f(guild_id, *args, **kwargs)
     return decorated
 
@@ -226,6 +434,32 @@ def _guild_access_required(f):
 def index():
     user = session.get("user")
     return render_template("index.html", user=user)
+
+@app.route("/robots.txt")
+def robots_txt():
+    body = (
+        "User-agent: *\n"
+        "Disallow: /api/\n"
+        "Disallow: /dashboard\n"
+        "Disallow: /dev\n"
+        "Disallow: /client\n"
+        "Disallow: /login\n"
+        "Disallow: /callback\n"
+        "Disallow: /logout\n"
+        "\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
+    )
+    return Response(body, mimetype="text/plain", headers={"Cache-Control": "public, max-age=3600"})
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{SITE_URL}/</loc></url>\n"
+        "</urlset>\n"
+    )
+    return Response(body, mimetype="application/xml", headers={"Cache-Control": "public, max-age=3600"})
 
 @app.route("/login")
 def login():
@@ -243,11 +477,13 @@ def login():
 
 @app.route("/callback")
 def callback():
-    if request.args.get("state") != session.pop("oauth_state", None):
+    sent_state = request.args.get("state")
+    saved_state = session.pop("oauth_state", None)
+    if not sent_state or not saved_state or not secrets.compare_digest(sent_state, saved_state):
         return render_template("error.html", message="Invalid OAuth state."), 400
 
-    code = request.args.get("code")
-    if not code:
+    code = request.args.get("code", "")
+    if not code or not re.match(r"^[A-Za-z0-9_-]{1,512}$", code):
         return render_template("error.html", message="No code returned from Discord."), 400
 
     # Exchange code for token
@@ -264,6 +500,7 @@ def callback():
         timeout=10,
     )
     if not token_resp.ok:
+        app.logger.warning("OAuth token exchange failed: %s %s", token_resp.status_code, token_resp.text[:300])
         return render_template("error.html", message="Token exchange failed."), 400
 
     tokens = token_resp.json()
@@ -308,11 +545,51 @@ def callback():
         or (int(g.get("permissions", 0)) & ADMINISTRATOR)
     ]
 
+    # We have everything we need (identity + admin guild list). The dashboard
+    # runs entirely on the bot token from here on, so the user's OAuth token has
+    # no further purpose — revoke it at Discord and never persist it anywhere.
+    try:
+        requests.post(
+            f"{DISCORD_API}/oauth2/token/revoke",
+            data={"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET,
+                  "token": access_token, "token_type_hint": "access_token"},
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=8,
+        )
+    except requests.RequestException:
+        pass
+    access_token = None  # noqa: F841 — ensure it can't be referenced below
+
+    session.clear()                 # fresh session id/content — prevents fixation
+    session.permanent = True        # bound to PERMANENT_SESSION_LIFETIME (4h)
     session["user"] = user
-    session["guilds"] = user_guilds
-    session["access_token"] = _encrypt_token(access_token)
+    # Keep the cookie small: store the manageable guild ids plus a compact
+    # {id: [name, icon]} map (no permission bitfields, no other fields). The
+    # full OAuth guild objects, uncompressed, blew past the browser's 4 KB
+    # cookie limit; this + zlib keeps it well under 1 KB. The name/icon map
+    # matters because the bot can't look up a server it hasn't joined yet
+    # (the "Invite Bot" list).
+    session["gids"] = [str(g["id"]) for g in user_guilds]
+    session["gmeta"] = {str(g["id"]): [g.get("name", ""), g.get("icon")] for g in user_guilds}
 
     return redirect(url_for("dashboard"))
+
+def _session_guilds():
+    """[{id,name,icon,permissions}] for the dashboard UI, from the session's
+    own id list + name/icon map (falls back to the bot's view, then the id)."""
+    meta = session.get("gmeta", {}) or {}
+    out = []
+    for gid in session.get("gids", []):
+        gid = str(gid)
+        m = meta.get(gid) or []
+        name = (m[0] if len(m) > 0 else None) or None
+        icon = m[1] if len(m) > 1 else None
+        if not name:
+            info = _get_guild_info(gid) or {}
+            name = info.get("name") or gid
+            icon = icon or info.get("icon")
+        out.append({"id": gid, "name": name, "icon": icon, "permissions": ADMINISTRATOR})
+    return out
 
 @app.route("/logout")
 def logout():
@@ -322,7 +599,7 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    guilds = session.get("guilds", [])
+    guilds = _session_guilds()
     bot_guild_ids = _get_bot_guild_ids()
     return render_template(
         "dashboard.html",
@@ -335,7 +612,7 @@ def dashboard():
 @app.route("/dashboard/<guild_id>")
 @login_required
 def server(guild_id):
-    guilds = session.get("guilds", [])
+    guilds = _session_guilds()
     guild = next((g for g in guilds if g["id"] == guild_id), None)
     is_owner = int(session["user"]["id"]) in BOT_OWNER_IDS
 
@@ -356,6 +633,12 @@ def server(guild_id):
 
     antinuke_all = _load_json(MODULES_DIR / "AntiNukeConfig.json")
     antinuke_cfg = antinuke_all.get("guilds", {}).get(guild_id, {})
+
+    stickyroles_all = _load_json(MODULES_DIR / "StickyRolesConfig.json")
+    stickyroles_cfg = stickyroles_all.get("guilds", {}).get(guild_id, {}) if isinstance(stickyroles_all, dict) else {}
+
+    voicelogs_all = _load_json(MODULES_DIR / "VoiceLogsConfig.json")
+    voicelogs_cfg = voicelogs_all.get("guilds", {}).get(guild_id, {}) if isinstance(voicelogs_all, dict) else {}
 
     modmail_all = _load_json(MODULES_DIR / "ModMailConfig.json")
     modmail_cfg = modmail_all.get("guilds", {}).get(guild_id, {})
@@ -430,6 +713,8 @@ def server(guild_id):
         admin_cfg=admin_cfg,
         greetings_cfg=greetings_cfg,
         antinuke_cfg=antinuke_cfg,
+        stickyroles_cfg=stickyroles_cfg,
+        voicelogs_cfg=voicelogs_cfg,
         modmail_cfg=modmail_cfg,
         leveling_cfg=leveling_cfg,
         verif_cfg=verif_cfg,
@@ -564,8 +849,103 @@ def api_antinuke(guild_id):
     if request.method == "GET":
         return jsonify(guilds.get(guild_id, {}))
 
-    data = request.get_json(force=True)
-    guilds[guild_id] = data
+    data = request.get_json(force=True) or {}
+    # Merge — never replace. The dashboard form only carries a subset of the
+    # AntiNuke keys, so a plain overwrite would silently wipe everything it
+    # doesn't render (trusted_bots, dangerous_role_* limits, etc.).
+    existing = dict(guilds.get(guild_id, {}))
+    _int_fields = {
+        "ban_limit", "kick_limit", "channel_delete_limit", "channel_create_limit",
+        "role_delete_limit", "role_create_limit", "webhook_create_limit",
+        "emoji_create_limit", "bot_add_limit", "cross_action_limit",
+        "dangerous_role_update_limit", "dangerous_role_grant_limit",
+        "guild_update_limit", "interval", "auto_restore_delay_seconds",
+        "auto_backup_interval_minutes",
+    }
+    for k, v in data.items():
+        if k in _int_fields:
+            try:
+                existing[k] = max(1, min(int(v), 86400))
+            except (TypeError, ValueError):
+                continue
+        else:
+            existing[k] = v
+    guilds[guild_id] = existing
+    all_data["guilds"] = guilds
+    _save_json(path, all_data)
+    return jsonify({"ok": True})
+
+# ── API — Sticky Roles ───────────────────────────────────────────────────────
+
+@app.route("/api/<guild_id>/stickyroles", methods=["GET", "POST"])
+@login_required
+@_guild_access_required
+def api_stickyroles(guild_id):
+    path = MODULES_DIR / "StickyRolesConfig.json"
+    all_data = _load_json(path)
+    if not isinstance(all_data, dict):
+        all_data = {}
+    guilds = all_data.setdefault("guilds", {})
+
+    if request.method == "GET":
+        g = dict(guilds.get(guild_id, {}))
+        g.setdefault("enabled", True)
+        g.setdefault("blacklist", [])
+        g["remembered"] = len(guilds.get(guild_id, {}).get("members", {}))
+        return jsonify(g)
+
+    data = request.get_json(force=True) or {}
+    # Merge — never replace. The per-member saved-role store lives under
+    # "members" and must survive a dashboard save.
+    existing = dict(guilds.get(guild_id, {}))
+    if "enabled" in data:
+        existing["enabled"] = bool(data.get("enabled"))
+    if "blacklist" in data:
+        raw = data.get("blacklist") or []
+        if not isinstance(raw, list):
+            raw = [raw]
+        existing["blacklist"] = [
+            str(x) for x in raw if str(x).isdigit()
+        ]
+    existing.setdefault("members", guilds.get(guild_id, {}).get("members", {}))
+    guilds[guild_id] = existing
+    all_data["guilds"] = guilds
+    _save_json(path, all_data)
+    return jsonify({"ok": True})
+
+# ── API — Voice Logs ──────────────────────────────────────────────────────────
+
+@app.route("/api/<guild_id>/voicelogs", methods=["GET", "POST"])
+@login_required
+@_guild_access_required
+def api_voicelogs(guild_id):
+    path = MODULES_DIR / "VoiceLogsConfig.json"
+    all_data = _load_json(path)
+    if not isinstance(all_data, dict):
+        all_data = {}
+    guilds = all_data.setdefault("guilds", {})
+
+    if request.method == "GET":
+        g = dict(guilds.get(guild_id, {}))
+        g.setdefault("enabled", False)
+        g.setdefault("default_mode", "per_speaker")
+        g.setdefault("mod_role_ids", [])
+        return jsonify(g)
+
+    data = request.get_json(force=True) or {}
+    existing = dict(guilds.get(guild_id, {}))
+    if "enabled" in data:
+        existing["enabled"] = bool(data.get("enabled"))
+    if "default_mode" in data and data["default_mode"] in ("per_speaker", "mixed"):
+        existing["default_mode"] = data["default_mode"]
+    if "log_channel_id" in data:
+        existing["log_channel_id"] = str(data["log_channel_id"]) if data.get("log_channel_id") else None
+    if "mod_role_ids" in data:
+        raw = data.get("mod_role_ids") or []
+        if not isinstance(raw, list):
+            raw = [raw]
+        existing["mod_role_ids"] = [str(x) for x in raw if str(x).isdigit()]
+    guilds[guild_id] = existing
     all_data["guilds"] = guilds
     _save_json(path, all_data)
     return jsonify({"ok": True})
@@ -1127,11 +1507,15 @@ def api_socialnotifier(guild_id):
 @app.route("/client")
 @dev_required
 def bot_client():
-    return render_template("client.html", user=session["user"], bot_token=BOT_TOKEN)
+    return render_template("client.html", user=session["user"])
 
-@app.route("/api/client/bot", methods=["PATCH"])
+@app.route("/api/client/bot", methods=["GET", "PATCH"])
 @dev_required
 def api_client_bot():
+    if request.method == "GET":
+        r = requests.get(f"{DISCORD_API}/users/@me", headers=_bot_headers(), timeout=8)
+        return (jsonify(r.json()), r.status_code) if r.ok else (jsonify({"error": r.text}), r.status_code)
+
     data = request.get_json(force=True)
     payload = {}
     if "username" in data:
@@ -1195,11 +1579,30 @@ def api_client_message_manage(channel_id, message_id):
     )
     return (jsonify(r.json()), r.status_code) if r.ok else (jsonify({"error": r.text}), r.status_code)
 
-@app.route("/api/client/dms")
+@app.route("/api/client/dms", methods=["GET", "POST"])
 @dev_required
 def api_client_dms():
-    r = requests.get(f"{DISCORD_API}/users/@me/channels", headers=_bot_headers(), timeout=8)
-    return jsonify(r.json()) if r.ok else (jsonify([]), 200)
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        recipient_id = str(data.get("recipient_id", "")).strip()
+        if not recipient_id.isdigit():
+            return jsonify({"error": "Enter a valid Discord user ID."}), 400
+        try:
+            r = requests.post(
+                f"{DISCORD_API}/users/@me/channels",
+                headers=_bot_headers(), json={"recipient_id": recipient_id}, timeout=8,
+            )
+        except requests.RequestException as exc:
+            return jsonify({"error": f"Could not reach Discord: {exc}"}), 502
+        return (jsonify(r.json()), r.status_code) if r.ok else (
+            jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code
+        )
+
+    try:
+        r = requests.get(f"{DISCORD_API}/users/@me/channels", headers=_bot_headers(), timeout=8)
+    except requests.RequestException as exc:
+        return jsonify({"error": f"Could not reach Discord: {exc}"}), 502
+    return jsonify(r.json()) if r.ok else (jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code)
 
 @app.route("/api/client/channels/<channel_id>/pins")
 @dev_required
@@ -1210,14 +1613,18 @@ def api_client_pins(channel_id):
 @app.route("/api/client/channels/<channel_id>/messages", methods=["POST"])
 @dev_required
 def api_client_send(channel_id):
-    reply_to = request.form.get("reply_to") or (request.get_json(silent=True) or {}).get("reply_to")
-    content   = (request.form.get("content") or (request.get_json(silent=True) or {}).get("content", "")).strip()[:2000]
+    _json = request.get_json(silent=True) or {}
+    reply_to = request.form.get("reply_to") or _json.get("reply_to")
+    reply_ping = (request.form.get("reply_ping") or str(_json.get("reply_ping", "1"))) not in ("0", "false", "False", "")
+    content   = (request.form.get("content") or _json.get("content", "")).strip()[:2000]
 
     payload: dict = {}
     if content:
         payload["content"] = content
     if reply_to:
         payload["message_reference"] = {"message_id": reply_to}
+        if not reply_ping:
+            payload["allowed_mentions"] = {"replied_user": False}
     if not payload:
         return jsonify({"error": "Nothing to send"}), 400
 
@@ -1253,6 +1660,9 @@ def api_client_stream(channel_id):
 
     def generate():
         nonlocal last_id
+        # Send bytes immediately so reverse proxies establish this as a live
+        # stream instead of accumulating the first event in a response buffer.
+        yield "retry: 1000\n\n: connected\n\n"
         while True:
             try:
                 params: dict = {"limit": 20}
@@ -1268,14 +1678,21 @@ def api_client_stream(channel_id):
                         if msg["id"] != last_id:
                             last_id = msg["id"]
                             yield f"data: {json.dumps(msg)}\n\n"
+                # Keep the response flowing even during quiet periods. This
+                # prevents proxy buffering and lets EventSource reconnect fast.
+                yield ": keepalive\n\n"
             except Exception:
-                pass
-            _time.sleep(2)
+                yield ": retrying\n\n"
+            _time.sleep(0.75)
 
     return app.response_class(
         generate(),
         mimetype="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 @app.route("/api/client/channels/<channel_id>/react/<message_id>/<path:emoji>", methods=["PUT", "DELETE"])
@@ -1390,6 +1807,106 @@ def api_client_ban_manage(guild_id, user_id):
         r = requests.delete(f"{DISCORD_API}/guilds/{guild_id}/bans/{user_id}", headers=_bot_headers(), timeout=10)
     return ("", 204) if r.status_code in (200, 204) else (jsonify({"error": r.text}), r.status_code)
 
+# ── Bot Client — Emojis / Pins / Search / Audit Log / Invites / Threads ──────
+
+@app.route("/api/client/guilds/<guild_id>/emojis", methods=["GET", "POST"])
+@dev_required
+def api_client_emojis(guild_id):
+    if request.method == "GET":
+        r = requests.get(f"{DISCORD_API}/guilds/{guild_id}/emojis", headers=_bot_headers(), timeout=8)
+        return jsonify(r.json()) if r.ok else (jsonify({"error": r.text}), r.status_code)
+    data = request.get_json(force=True)
+    payload = {
+        "name": str(data.get("name", "")).strip()[:32],
+        "image": data.get("image"),          # data: URL
+        "roles": data.get("roles", []),
+    }
+    if not payload["name"] or not payload["image"]:
+        return jsonify({"error": "name and image are required"}), 400
+    r = requests.post(f"{DISCORD_API}/guilds/{guild_id}/emojis", headers=_bot_headers(), json=payload, timeout=15)
+    return (jsonify(r.json()), r.status_code) if r.ok else (jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code)
+
+@app.route("/api/client/guilds/<guild_id>/emojis/<emoji_id>", methods=["PATCH", "DELETE"])
+@dev_required
+def api_client_emoji_manage(guild_id, emoji_id):
+    if request.method == "DELETE":
+        r = requests.delete(f"{DISCORD_API}/guilds/{guild_id}/emojis/{emoji_id}", headers=_bot_headers(), timeout=10)
+        return ("", 204) if r.status_code in (200, 204) else (jsonify({"error": r.text}), r.status_code)
+    data = request.get_json(force=True)
+    payload = {k: v for k, v in data.items() if k in {"name", "roles"}}
+    r = requests.patch(f"{DISCORD_API}/guilds/{guild_id}/emojis/{emoji_id}", headers=_bot_headers(), json=payload, timeout=10)
+    return (jsonify(r.json()), r.status_code) if r.ok else (jsonify({"error": r.text}), r.status_code)
+
+@app.route("/api/client/channels/<channel_id>/pins/<message_id>", methods=["PUT", "DELETE"])
+@dev_required
+def api_client_pin_manage(channel_id, message_id):
+    fn = requests.put if request.method == "PUT" else requests.delete
+    r = fn(f"{DISCORD_API}/channels/{channel_id}/pins/{message_id}", headers=_bot_headers(), timeout=10)
+    return ("", 204) if r.status_code in (200, 204) else (jsonify({"error": r.text}), r.status_code)
+
+@app.route("/api/client/guilds/<guild_id>/messages/search")
+@dev_required
+def api_client_search(guild_id):
+    params = {}
+    for key in ("content", "author_id", "channel_id", "mentions", "has", "offset", "min_id", "max_id"):
+        if request.args.get(key):
+            params[key] = request.args[key]
+    params["limit"] = min(int(request.args.get("limit", 25)), 25)
+    r = requests.get(
+        f"{DISCORD_API}/guilds/{guild_id}/messages/search",
+        headers=_bot_headers(), params=params, timeout=10,
+    )
+    if r.ok:
+        return jsonify(r.json())
+    return jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code
+
+@app.route("/api/client/guilds/<guild_id>/audit-logs")
+@dev_required
+def api_client_audit_logs(guild_id):
+    params = {"limit": min(int(request.args.get("limit", 50)), 100)}
+    for key in ("action_type", "user_id", "before"):
+        if request.args.get(key):
+            params[key] = request.args[key]
+    r = requests.get(
+        f"{DISCORD_API}/guilds/{guild_id}/audit-logs",
+        headers=_bot_headers(), params=params, timeout=10,
+    )
+    return jsonify(r.json()) if r.ok else (jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code)
+
+@app.route("/api/client/channels/<channel_id>/invites", methods=["GET", "POST"])
+@dev_required
+def api_client_channel_invites(channel_id):
+    if request.method == "GET":
+        r = requests.get(f"{DISCORD_API}/channels/{channel_id}/invites", headers=_bot_headers(), timeout=8)
+        return jsonify(r.json()) if r.ok else (jsonify({"error": r.text}), r.status_code)
+    data = request.get_json(silent=True) or {}
+    payload = {
+        "max_age": int(data.get("max_age", 86400)),
+        "max_uses": int(data.get("max_uses", 0)),
+        "temporary": bool(data.get("temporary", False)),
+        "unique": bool(data.get("unique", True)),
+    }
+    r = requests.post(f"{DISCORD_API}/channels/{channel_id}/invites", headers=_bot_headers(), json=payload, timeout=10)
+    return (jsonify(r.json()), r.status_code) if r.ok else (jsonify({"error": f"Discord {r.status_code}: {r.text}"}), r.status_code)
+
+@app.route("/api/client/guilds/<guild_id>/invites")
+@dev_required
+def api_client_guild_invites(guild_id):
+    r = requests.get(f"{DISCORD_API}/guilds/{guild_id}/invites", headers=_bot_headers(), timeout=8)
+    return jsonify(r.json()) if r.ok else (jsonify({"error": r.text}), r.status_code)
+
+@app.route("/api/client/invites/<invite_code>", methods=["DELETE"])
+@dev_required
+def api_client_invite_delete(invite_code):
+    r = requests.delete(f"{DISCORD_API}/invites/{invite_code}", headers=_bot_headers(), timeout=10)
+    return ("", 204) if r.status_code in (200, 204) else (jsonify({"error": r.text}), r.status_code)
+
+@app.route("/api/client/guilds/<guild_id>/threads")
+@dev_required
+def api_client_threads(guild_id):
+    r = requests.get(f"{DISCORD_API}/guilds/{guild_id}/threads/active", headers=_bot_headers(), timeout=8)
+    return jsonify(r.json()) if r.ok else (jsonify({"threads": [], "members": []}), 200)
+
 # ── API — Random Music (GalixMix) ─────────────────────────────────────────────
 
 @app.route("/api/random-music")
@@ -1402,11 +1919,11 @@ def api_random_music():
         try:
             result = subprocess.run(
                 [
-                    "/root/galiximix-venv/bin/yt-dlp",
+                    str(BASE / ".venv" / "bin" / "yt-dlp"),
                     "--flat-playlist", "--print", "id",
                     "--playlist-end", "50",
                     "--no-warnings", "--quiet",
-                    "https://www.youtube.com/@GalixitronixMusicOfficial",
+                    "https://www.youtube.com/@GalixitronixMusicOfficial/videos",
                 ],
                 capture_output=True, text=True, timeout=30,
             )

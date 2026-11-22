@@ -12,6 +12,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 from utils.disnake_modal import DiscordStyleModal
+from utils import age_verify
 
 
 # Helper to determine effective prefix for a guild (prefers per-guild override)
@@ -66,7 +67,9 @@ class CategoryCommandPaginatorView(ui.View):
         end = start + self.per_page
         page_cmds = self.commands_list[start:end]
         cog_desc = "No description available."
-        if page_cmds and page_cmds[0].cog:
+        if self.category == NSFW_CATEGORY:
+            cog_desc = NSFW_CATEGORY_DESC
+        elif page_cmds and page_cmds[0].cog:
             cog_desc = page_cmds[0].cog.description or cog_desc
         embed = disnake.Embed(
             title=f"{emoji} {self.category} Commands (Page {self.page+1}/{self.max_page+1})",
@@ -151,7 +154,52 @@ CATEGORY_EMOJIS = {
     "RolePanels": "📋",
     "ReactionRoles": "🔁",
     "AntiNuke": "🚨",
+    "Emotes": "💞",
+    "NSFW Emotes": "🔞",
 }
+
+NSFW_CATEGORY = "NSFW Emotes"
+NSFW_CATEGORY_DESC = (
+    "Age-restricted (18+) emote commands. They only work in age-restricted "
+    "channels or DMs."
+)
+
+
+def category_for(cmd) -> str:
+    """Help category for a command. Age-restricted Emotes commands (tagged
+    "[NSFW]" in their description) get their own category instead of sitting
+    in the Emotes cog alongside the SFW ones; everything else is grouped by cog."""
+    if cmd.cog_name == "Emotes" and (getattr(cmd, "description", "") or "").startswith("[NSFW]"):
+        return NSFW_CATEGORY
+    return cmd.cog_name if cmd.cog_name else "Uncategorized"
+
+
+def nsfw_visible(channel, user=None) -> bool:
+    """Whether NSFW help entries may be shown here: age-restricted guild
+    channels, or a DM with a user who passed our age check. Mirrors
+    Emotes._check_nsfw; an unknown channel counts as not allowed."""
+    if channel is None:
+        return False
+    if isinstance(channel, disnake.DMChannel):
+        return user is not None and age_verify.is_verified(user.id)
+    is_nsfw = getattr(channel, "is_nsfw", None)
+    return bool(is_nsfw and is_nsfw())
+
+
+def build_cog_data(bot, channel, user=None) -> Dict[str, List[commands.Command]]:
+    """All visible commands grouped by help category. The NSFW Emotes category
+    is left out entirely unless `channel` is age-restricted, or a DM with a
+    verified `user`."""
+    show_nsfw = nsfw_visible(channel, user)
+    cog_data: Dict[str, List[commands.Command]] = {}
+    for cmd in bot.walk_commands():
+        if cmd.hidden:
+            continue
+        category = category_for(cmd)
+        if category == NSFW_CATEGORY and not show_nsfw:
+            continue
+        cog_data.setdefault(category, []).append(cmd)
+    return cog_data
 
 
 # --------------------------------------------------------------------------- #
@@ -377,12 +425,7 @@ class BackToCategoriesButton(ui.Button):
 
         cog_data = getattr(source_view, "cog_data", None)
         if not isinstance(cog_data, dict):
-            cog_data = {}
-            for cmd in bot.walk_commands():
-                if cmd.hidden:
-                    continue
-                cog_name = cmd.cog_name if cmd.cog_name else "Uncategorized"
-                cog_data.setdefault(cog_name, []).append(cmd)
+            cog_data = build_cog_data(bot, interaction.channel, interaction.user)
 
         view = CategoryPaginatorView(cog_data, bot, guild_id=guild_id)
         if view.max_page >= 0:
@@ -479,13 +522,8 @@ class RefreshButton(ui.Button):
     # Helper to collect all commands, grouped by cog name
     # -----------------------------------------------------------------
     def _organise_commands(self) -> Dict[str, List[commands.Command]]:
-        cog_data: Dict[str, List[commands.Command]] = {}
-        for cmd in self.bot.walk_commands():
-            if cmd.hidden:
-                continue
-            cog_name = cmd.cog_name if cmd.cog_name else "Uncategorized"
-            cog_data.setdefault(cog_name, []).append(cmd)
-        return cog_data
+        # No channel context here, so NSFW Emotes is left out.
+        return build_cog_data(self.bot, None)
 
     # -----------------------------------------------------------------
     # Home Embed - Overview with statistics
@@ -651,13 +689,11 @@ class HelpCog(commands.Cog):
         - View detailed command information
         """
         try:
-            # Organize all commands by cog
-            cog_data = {}
-            for cmd in self.bot.walk_commands():
-                if cmd.hidden:
-                    continue
-                cog_name = cmd.cog_name if cmd.cog_name else "Uncategorized"
-                cog_data.setdefault(cog_name, []).append(cmd)
+            # Organize all commands by category (NSFW Emotes only shown in
+            # age-restricted channels and DMs)
+            cog_data = build_cog_data(
+                self.bot, getattr(ctx, "channel", None),
+                getattr(ctx, "author", None) or getattr(ctx, "user", None))
 
             # Build paginated view and embed (pass guild id for per-guild prefix display)
             guild_id = getattr(ctx, "guild", None) and getattr(ctx.guild, "id", None)
@@ -684,14 +720,14 @@ class HelpCog(commands.Cog):
                 except Exception as e:
                     print(f"[HelpCog] Failed to send help embed via prefix: {e}")
                     try:
-                        await ctx.send(f"❌ An error occurred displaying the help menu. Please contact the bot owner.\nError: `{e}`")
+                        await ctx.send(f"❌ An error occurred displaying the help menu. Please contact the bot owner.\nError: `{e}`", delete_after=10)
                     except Exception:
                         pass
         except Exception as e:
             print(f"[HelpCog] Unexpected error in help_command: {e}")
             if hasattr(ctx, 'send'):
                 try:
-                    await ctx.send(f"❌ An unexpected error occurred in the help command. Please contact the bot owner.\nError: `{e}`")
+                    await ctx.send(f"❌ An unexpected error occurred in the help command. Please contact the bot owner.\nError: `{e}`", delete_after=10)
                 except Exception:
                     pass
             elif hasattr(ctx, 'response'):
@@ -719,6 +755,6 @@ def setup(bot: commands.Bot) -> None:
     async def reload_help_cog(ctx):
         try:
             bot.reload_extension("modules.help")
-            await ctx.send("✅ Help cog reloaded.")
+            await ctx.send("✅ Help cog reloaded.", delete_after=10)
         except Exception as e:
-            await ctx.send(f"❌ Failed to reload help cog: {e}")
+            await ctx.send(f"❌ Failed to reload help cog: {e}", delete_after=10)

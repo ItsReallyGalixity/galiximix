@@ -34,7 +34,7 @@ DEFAULT_CONFIG = {
     "role_create_limit": 10,
     "webhook_create_limit": 2,
     "emoji_create_limit": 2,
-    "bot_add_limit": 1,
+    "bot_add_limit": 2,
     "strict_mode": True,
     "quarantine_new_bots": True,
     "trusted_bots": [],
@@ -394,7 +394,10 @@ class AntiNuke(commands.Cog):
         count = action_tracker.record_action(action_key, offender_id, interval)
         signal_count = action_tracker.record_signal(offender_id, interval)
         cross_limit = config.get("cross_action_limit", 2)
-        if instant or count >= limit or signal_count >= cross_limit:
+        # `count > limit`: punish only when the allowance is EXCEEDED, not on
+        # the exact limit. `instant` still overrides for genuinely instant
+        # threats (mass-ban bursts, etc.).
+        if instant or count > limit or signal_count >= cross_limit:
             if config.get("emergency_lockdown_on_trigger", True):
                 await self.emergency_lockdown(guild, action_label)
             offender = guild.get_member(offender_id)
@@ -529,7 +532,10 @@ class AntiNuke(commands.Cog):
             if success and structure_payload:
                 self.begin_maintenance(guild.id)
                 try:
-                    stats = await backup_cog._apply_guild_structure(guild, structure_payload, keep_channel_id=None)
+                    # HEAL, don't wipe: auto-recovery only *fills the gaps* the
+                    # nuke left — it never deletes channels/roles the attacker
+                    # didn't touch (that would be doing the nuke's job for it).
+                    stats = await backup_cog._apply_guild_structure(guild, structure_payload, keep_channel_id=None, heal=True)
                 finally:
                     self.end_maintenance(guild.id)
 
@@ -546,10 +552,21 @@ class AntiNuke(commands.Cog):
                     value=(
                         f"Channels deleted/created: {stats['channels_deleted']}/{stats['channels_created']}\n"
                         f"Roles deleted/created/reordered: {stats['roles_deleted']}/{stats['roles_created']}/{stats['role_positions_updated']}\n"
-                        f"Role errors: {stats['roles_delete_failed'] + stats['roles_create_failed'] + stats['role_positions_failed']}"
+                        f"Role errors: {stats['roles_delete_failed'] + stats['roles_create_failed'] + stats['role_positions_failed']}\n"
+                        f"Member roles reassigned: {stats.get('member_roles_restored', 0)}"
+                        f" (failed {stats.get('member_roles_failed', 0)})\n"
+                        f"Emojis: {stats.get('emojis_restored', 0)} · stickers: {stats.get('stickers_restored', 0)}"
+                        f" · AutoMod: {stats.get('automod_restored', 0)} · events: {stats.get('events_restored', 0)}"
+                        f" · webhooks: {stats.get('webhooks_restored', 0)} · settings: {stats.get('settings_restored', 0)}"
                     ),
                     inline=False,
                 )
+                if stats.get("role_blockers"):
+                    embed.add_field(
+                        name="Notes",
+                        value="\n".join(str(b) for b in stats["role_blockers"][:5])[:1024],
+                        inline=False,
+                    )
                 if stats.get("role_create_failures"):
                     embed.add_field(
                         name="Role Create Failures",
@@ -707,7 +724,7 @@ class AntiNuke(commands.Cog):
         embed.add_field(name="Role Create Limit", value=config.get("role_create_limit", 10))
         embed.add_field(name="Webhook Limit", value=config.get("webhook_create_limit", 2))
         embed.add_field(name="Emoji Limit", value=config.get("emoji_create_limit", 2))
-        embed.add_field(name="Bot Add Limit", value=config.get("bot_add_limit", 1))
+        embed.add_field(name="Bot Add Limit", value=config.get("bot_add_limit", 2))
         embed.add_field(name="Interval", value=f"{config.get('interval', 10)} seconds")
         embed.add_field(name="Punishment", value=config.get("punishment", "ban").capitalize())
         embed.add_field(name="Whitelisted Users", value=str(len(config.get("whitelist", []))))
@@ -727,14 +744,14 @@ class AntiNuke(commands.Cog):
     async def antinuke_enable(self, ctx):
         """Enable anti-nuke protection."""
         update_guild_config(ctx.guild.id, {"enabled": True})
-        await ctx.send("✅ Anti-Nuke protection enabled!")
+        await ctx.send("✅ Anti-Nuke protection enabled!", delete_after=10)
     
     @antinuke.command(name="disable")
     @commands.has_permissions(administrator=True)
     async def antinuke_disable(self, ctx):
         """Disable anti-nuke protection."""
         update_guild_config(ctx.guild.id, {"enabled": False})
-        await ctx.send("❌ Anti-Nuke protection disabled!")
+        await ctx.send("❌ Anti-Nuke protection disabled!", delete_after=10)
     
     @antinuke.command(name="limit")
     @commands.has_permissions(administrator=True)
@@ -753,7 +770,7 @@ class AntiNuke(commands.Cog):
         # Also update interval if needed
         config = get_guild_config(ctx.guild.id)
         
-        await ctx.send(f"✅ Set **{action_type}** limit to **{limit}** per **{config.get('interval', 10)}** seconds")
+        await ctx.send(f"✅ Set **{action_type}** limit to **{limit}** per **{config.get('interval', 10)}** seconds", delete_after=10)
     
     @antinuke.command(name="interval")
     @commands.has_permissions(administrator=True)
@@ -764,7 +781,7 @@ class AntiNuke(commands.Cog):
             return await ctx.send("Interval must be at least 1 second.")
         
         update_guild_config(ctx.guild.id, {"interval": seconds})
-        await ctx.send(f"✅ Set interval to **{seconds}** seconds")
+        await ctx.send(f"✅ Set interval to **{seconds}** seconds", delete_after=10)
     
     @antinuke.command(name="punishment", aliases=["punish"])
     @commands.has_permissions(administrator=True)
@@ -777,7 +794,7 @@ class AntiNuke(commands.Cog):
             return await ctx.send(f"Invalid punishment. Valid: {', '.join(valid_punishments)}")
         
         update_guild_config(ctx.guild.id, {"punishment": punishment.lower()})
-        await ctx.send(f"✅ Set punishment to **{punishment.lower()}**")
+        await ctx.send(f"✅ Set punishment to **{punishment.lower()}**", delete_after=10)
 
     @antinuke.command(name="harden")
     @commands.has_permissions(administrator=True)
@@ -798,7 +815,7 @@ class AntiNuke(commands.Cog):
             "dangerous_role_update_limit": 1,
             "dangerous_role_grant_limit": 1,
             "guild_update_limit": 1,
-            "bot_add_limit": 1,
+            "bot_add_limit": 2,
             "interval": 10,
             "punishment": "ban",
             "auto_backup_enabled": True,
@@ -821,17 +838,17 @@ class AntiNuke(commands.Cog):
 
         if mode == "on":
             update_guild_config(ctx.guild.id, {"auto_backup_enabled": True, "auto_restore_on_trigger": True})
-            return await ctx.send("✅ AntiNuke recovery enabled.")
+            return await ctx.send("✅ AntiNuke recovery enabled.", delete_after=10)
 
         if mode == "off":
             update_guild_config(ctx.guild.id, {"auto_backup_enabled": False, "auto_restore_on_trigger": False})
-            return await ctx.send("❌ AntiNuke recovery disabled.")
+            return await ctx.send("❌ AntiNuke recovery disabled.", delete_after=10)
 
         if mode == "interval":
             if minutes is None or minutes < 5:
                 return await ctx.send("Recovery backup interval must be at least 5 minutes.")
             update_guild_config(ctx.guild.id, {"auto_backup_interval_minutes": minutes})
-            return await ctx.send(f"✅ Recovery backup interval set to {minutes} minutes.")
+            return await ctx.send(f"✅ Recovery backup interval set to {minutes} minutes.", delete_after=10)
 
         if mode == "backup":
             await ctx.send("🔄 Creating recovery backup...")
@@ -839,8 +856,8 @@ class AntiNuke(commands.Cog):
             if path:
                 self._last_auto_backup[ctx.guild.id] = datetime.now()
                 await self.rotate_recovery_backups(ctx.guild.id, int(config.get("max_recovery_backups", 12)))
-                return await ctx.send(f"✅ Recovery backup created: `{path.name}`")
-            return await ctx.send("❌ Recovery backup failed. Make sure the BackupRestore cog is loaded.")
+                return await ctx.send(f"✅ Recovery backup created: `{path.name}`", delete_after=10)
+            return await ctx.send("❌ Recovery backup failed. Make sure the BackupRestore cog is loaded.", delete_after=10)
 
         await ctx.send(
             "**AntiNuke Recovery**\n"
@@ -858,10 +875,10 @@ class AntiNuke(commands.Cog):
         """Set the modlog channel for anti-nuke alerts."""
         if channel is None:
             update_guild_config(ctx.guild.id, {"modlog_channel": None})
-            return await ctx.send("✅ Cleared modlog channel")
+            return await ctx.send("✅ Cleared modlog channel", delete_after=10)
         
         update_guild_config(ctx.guild.id, {"modlog_channel": str(channel.id)})
-        await ctx.send(f"✅ Set modlog channel to {channel.mention}")
+        await ctx.send(f"✅ Set modlog channel to {channel.mention}", delete_after=10)
     
     @antinuke.command(name="whitelist")
     @commands.has_permissions(administrator=True)
@@ -876,7 +893,7 @@ class AntiNuke(commands.Cog):
         
         whitelist.append(member.id)
         update_guild_config(ctx.guild.id, {"whitelist": whitelist})
-        await ctx.send(f"✅ Added {member.mention} to whitelist")
+        await ctx.send(f"✅ Added {member.mention} to whitelist", delete_after=10)
     
     @antinuke.command(name="unwhitelist")
     @commands.has_permissions(administrator=True)
@@ -891,7 +908,7 @@ class AntiNuke(commands.Cog):
         
         whitelist.remove(member.id)
         update_guild_config(ctx.guild.id, {"whitelist": whitelist})
-        await ctx.send(f"✅ Removed {member.mention} from whitelist")
+        await ctx.send(f"✅ Removed {member.mention} from whitelist", delete_after=10)
     
     @antinuke.command(name="whitelistrole")
     @commands.has_permissions(administrator=True)
@@ -906,7 +923,7 @@ class AntiNuke(commands.Cog):
         
         whitelist_roles.append(role.id)
         update_guild_config(ctx.guild.id, {"whitelist_roles": whitelist_roles})
-        await ctx.send(f"✅ Added {role.mention} to whitelist")
+        await ctx.send(f"✅ Added {role.mention} to whitelist", delete_after=10)
     
     @antinuke.command(name="unwhitelistrole")
     @commands.has_permissions(administrator=True)
@@ -921,7 +938,7 @@ class AntiNuke(commands.Cog):
         
         whitelist_roles.remove(role.id)
         update_guild_config(ctx.guild.id, {"whitelist_roles": whitelist_roles})
-        await ctx.send(f"✅ Removed {role.mention} from whitelist")
+        await ctx.send(f"✅ Removed {role.mention} from whitelist", delete_after=10)
 
     @antinuke.command(name="trustbot")
     @commands.has_permissions(administrator=True)
@@ -935,7 +952,7 @@ class AntiNuke(commands.Cog):
         if bot_member.id not in trusted:
             trusted.append(bot_member.id)
             update_guild_config(ctx.guild.id, {"trusted_bots": trusted})
-        await ctx.send(f"✅ Trusted bot {bot_member.mention}.")
+        await ctx.send(f"✅ Trusted bot {bot_member.mention}.", delete_after=10)
 
     @antinuke.command(name="untrustbot")
     @commands.has_permissions(administrator=True)
@@ -946,7 +963,7 @@ class AntiNuke(commands.Cog):
         if bot_member.id in trusted:
             trusted.remove(bot_member.id)
             update_guild_config(ctx.guild.id, {"trusted_bots": trusted})
-        await ctx.send(f"✅ Untrusted bot {bot_member.mention}.")
+        await ctx.send(f"✅ Untrusted bot {bot_member.mention}.", delete_after=10)
     
     @antinuke.command(name="reset")
     @commands.has_permissions(administrator=True)
@@ -956,11 +973,11 @@ class AntiNuke(commands.Cog):
         global action_tracker
         if member:
             action_tracker.reset_all(member.id)
-            await ctx.send(f"✅ Reset tracking for {member.mention}")
+            await ctx.send(f"✅ Reset tracking for {member.mention}", delete_after=10)
         else:
             # Reset all (by creating new tracker)
             action_tracker = ActionTracker()
-            await ctx.send("✅ Reset all action tracking")
+            await ctx.send("✅ Reset all action tracking", delete_after=10)
     
     @antinuke.command(name="lockdown")
     @commands.has_permissions(administrator=True)
@@ -977,7 +994,7 @@ class AntiNuke(commands.Cog):
                 await everyone_role.edit(permissions=disnake.Permissions.none())
                 await ctx.send("🔒 Server is now in **lockdown**. Only admins can speak.")
             except Exception as e:
-                await ctx.send(f"❌ Failed to enable lockdown: {e}")
+                await ctx.send(f"❌ Failed to enable lockdown: {e}", delete_after=10)
         else:
             # Disable lockdown - restore default permissions
             everyone_role = ctx.guild.default_role
@@ -985,7 +1002,7 @@ class AntiNuke(commands.Cog):
                 await everyone_role.edit(permissions=disnake.Permissions.all())
                 await ctx.send("🔓 Server lockdown lifted!")
             except Exception as e:
-                await ctx.send(f"❌ Failed to disable lockdown: {e}")
+                await ctx.send(f"❌ Failed to disable lockdown: {e}", delete_after=10)
     
     @antinuke.command(name="settings")
     @commands.has_permissions(administrator=True)
@@ -1079,7 +1096,7 @@ class AntiNuke(commands.Cog):
             timestamp=datetime.utcnow()
         )
         await self.log_antinuke(ctx.guild, embed)
-        await ctx.send("✅ Test alert sent to the modlog channel!")
+        await ctx.send("✅ Test alert sent to the modlog channel!", delete_after=10)
     
     # ----------------------------------------------------------------------- #
     #                       Event Listeners                                   #
@@ -1376,12 +1393,15 @@ class AntiNuke(commands.Cog):
                 if self.is_whitelisted(entry.user, config):
                     return
                 
-                # Check rate limit
-                limit = config.get("bot_add_limit", 1)
+                # Check rate limit. `limit` is how many are ALLOWED in the
+                # window — the punishment fires only when it's EXCEEDED, so
+                # bot_add_limit=3 means "add up to 3 bots in `interval`s; the
+                # 4th is a nuke". (Was `>=`, which banned on the very first.)
+                limit = config.get("bot_add_limit", 2)
                 interval = config.get("interval", 10)
                 count = action_tracker.record_action("bot_add", entry.user.id, interval)
-                
-                if count >= limit:
+
+                if count > limit:
                     offender = member.guild.get_member(entry.user.id)
                     if offender:
                         await self.apply_punishment(member.guild, offender, "Mass Bot Add", config)
@@ -1466,6 +1486,10 @@ class AntiNuke(commands.Cog):
             return
 
         quarantined = await self.quarantine_bot(member, config, "untrusted bot joined")
+        # The bot is already removed — the immediate threat is neutralised.
+        # Only escalate to punishing the *person* who added it if they exceed
+        # the bot_add allowance (i.e. they're actually spamming bot adds), not
+        # for a single one. (Was instant=True → banned on one untrusted bot.)
         if entry and entry.user:
             await self.maybe_trigger(
                 member.guild,
@@ -1473,7 +1497,6 @@ class AntiNuke(commands.Cog):
                 "bot_add",
                 "Untrusted Bot Add",
                 config,
-                instant=True,
             )
 
         embed = disnake.Embed(

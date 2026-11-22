@@ -1,0 +1,49 @@
+{
+  "title": "\ud83d\ude80 Galixamix Bot Development Team",
+  "description": "Meet the developers who built and maintain Galixamix Bot.",
+  "color": 3447003,
+  "thumbnail": {
+    "url": "https://i.ibb.co/fdZMHq73/edit-the-Galiximix-D.png"
+  },
+  "fields": [
+    {
+      "name": "Lead Developer",
+      "value": "<@982903360946577428>",
+      "inline": false
+    },
+    {
+      "name": "Backend Developer",
+      "value": "<@397564843051188226>",
+      "inline": false
+    },
+    {
+      "name": "UI/UX Designer",
+      "value": "<@982903360946577428>",
+      "inline": false
+    },
+    {
+      "name": "Ideas And Features Cordinator",
+      "value": "<@1303116594364547133>",
+      "inline": false
+    },
+    {
+      "name": "Special Thanks",
+      "value": "Special thanks to the servers below for testing during development.",
+      "inline": false
+    }
+  ],
+  "buttons": [
+    {
+      "url": "https://discord.gg/2zeKAysNur"
+    },
+    {
+      "url": "https://discord.gg/pHc5r9CjBm"
+    },
+    {
+      "url": "https://discord.gg/rMzUe4kvYP"
+    }
+  ],
+  "footer": {
+    "text": "\ud83d\udcab Thank you for supporting Galixamix Bot!"
+  }
+}

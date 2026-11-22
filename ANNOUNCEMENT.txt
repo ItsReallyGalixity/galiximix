@@ -1,16 +1,16 @@
-🚀 **BOT UPDATES - December 20, 2025**
+🚀 **BOT UPDATES - September 24, 2026**
 
-✨ **New Features:**
-📢 `/say` – Make the bot announce messages
-📊 `/poll` – Create reaction-based polls
-🎉 `/giveaway` – Start timed giveaways (min 1 day)
-💍 `/propose`, `/accept`, `/divorce`, `/spouse`, `/couples` – Marriage system
-🍼 `/adopt`, `/acceptadopt`, `/unadopt`, `/family` – Adoption system
-
-All relationships are **global** (work across all servers)!
+✨ **New Emotes:**
+😭 `/cry` – Have a good cry (or cry to someone)
+😢 `/sad` – Let someone know you're feeling down
+Both have **back** buttons and counters, just like `/hug` and `/kiss`!
 
 🔧 **Fixes:**
-- Fixed audio looping with filters
-- Improved rate limiting
+- Emote GIFs that showed up blank (`/stare`, `/hug`, `/pat` and friends) load properly again
+
+🛡️ **Safety (18+ emotes):**
+- Every 18+ GIF is now automatically checked before it's shown, and anything that could depict a minor is blocked
+- New 🚩 **Report** button on 18+ emotes: one tap removes the GIF, blocks it for good, and alerts the bot team
+- Regular emotes are also checked, so nothing explicit ends up in a normal hug
 
 Use `/help` for more info!

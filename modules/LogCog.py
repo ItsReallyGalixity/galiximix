@@ -561,9 +561,10 @@ class LogCog(commands.Cog):
             changes.append(f"**Nickname:** {before.nick} → {after.nick}")
         
         # Check timeout changes
-        if before.timed_out_until != after.timed_out_until:
-            if after.timed_out_until:
-                changes.append(f"**Timed out until:** {self._format_timestamp(after.timed_out_until)}")
+        # disnake calls discord.py's `timed_out_until` `current_timeout`
+        if before.current_timeout != after.current_timeout:
+            if after.current_timeout:
+                changes.append(f"**Timed out until:** {self._format_timestamp(after.current_timeout)}")
             else:
                 changes.append("**Timeout removed**")
         

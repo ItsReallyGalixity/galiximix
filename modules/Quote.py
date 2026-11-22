@@ -462,11 +462,72 @@ class Quote(commands.Cog):
                 theme_name,
                 style
             )
-        
+
         # Send image
         file = disnake.File(fp=image_bytes, filename="quote.png")
         await ctx.send(file=file)
-    
+
+    @commands.slash_command(
+        name="quote",
+        description="Quote image tools (user-installable).",
+        install_types=disnake.ApplicationInstallTypes.all(),
+        contexts=disnake.InteractionContextTypes(guild=True, bot_dm=True, private_channel=True),
+    )
+    async def quote_user(self, inter: disnake.ApplicationCommandInteraction):
+        pass
+
+    @quote_user.sub_command(name="create", description="Create a quote image from a message")
+    async def quote_create_user(self, inter: disnake.ApplicationCommandInteraction, message:
+        str = None, options: str = None):
+        """Create a quote image (slash / user-install version)."""
+        await inter.response.defer()
+
+        quoted_message = await self._fetch_message(inter, message)
+        if not quoted_message and options:
+            quoted_message = await self._fetch_message(inter, options)
+
+        if not quoted_message:
+            quote_text = message or options or "Hello, world!"
+            author = inter.author.display_name
+            avatar = None
+            try:
+                avatar = await self._download_avatar(str(inter.author.display_avatar.url))
+            except Exception:
+                pass
+        else:
+            quote_text = quoted_message.content or "(No text)"
+            author = quoted_message.author.display_name
+            try:
+                avatar = await self._download_avatar(str(quoted_message.author.display_avatar.url))
+            except Exception:
+                avatar = None
+
+        theme_name = "dark"
+        if options:
+            options_lower = options.lower()
+            if "style:" in options_lower:
+                style_num = options_lower.split("style:")[-1].strip().split()[0]
+                if style_num in STYLE_PRESETS:
+                    theme_name = STYLE_PRESETS[style_num]["theme"]
+            for theme in THEMES:
+                if theme in options_lower:
+                    theme_name = theme
+                    break
+
+        style = STYLE_PRESETS.get("1", STYLE_PRESETS["dark"])
+
+        image_bytes = await asyncio.to_thread(
+            self._create_quote_image,
+            quote_text[:500],
+            author,
+            avatar,
+            theme_name,
+            style
+        )
+
+        file = disnake.File(fp=image_bytes, filename="quote.png")
+        await inter.send(file=file)
+
     @commands.command(
         name="quotestyle",
         aliases=["qstyle"],
@@ -503,7 +564,7 @@ class Quote(commands.Cog):
             return
         
         if style_num not in STYLE_PRESETS:
-            await ctx.send("❌ Invalid style. Use 1-6.")
+            await ctx.send("❌ Invalid style. Use 1-6.", delete_after=10)
             return
         
         if "user_settings" not in self.config:
@@ -523,7 +584,50 @@ class Quote(commands.Cog):
             color=disnake.Color.green()
         )
         await ctx.send(embed=embed)
-    
+
+    @quote_user.sub_command(name="style", description="Set your default quote style")
+    async def quote_style_user(self, inter: disnake.ApplicationCommandInteraction, style_num:
+        str = None):
+        """Set your default quote style (1-6)."""
+        if not style_num:
+            current = self.config.get("user_settings", {}).get(str(inter.author.id), {}).get("style", "1")
+            embed = disnake.Embed(
+                title="🎨 Quote Styles",
+                description=f"Your current style: **{current}**\n\n"
+                           "Available styles:\n"
+                           "1 - Dark (classic)\n"
+                           "2 - Light (modern)\n"
+                           "3 - Blue (bold)\n"
+                           "4 - Sunset (warm)\n"
+                           "5 - Forest (natural)\n"
+                           "6 - Midnight (night)\n\n"
+                           "Use `/quote style <number>` to set.",
+                color=disnake.Color.blue()
+            )
+            await inter.send(embed=embed)
+            return
+
+        if style_num not in STYLE_PRESETS:
+            await inter.send("❌ Invalid style. Use 1-6.", ephemeral=True)
+            return
+
+        if "user_settings" not in self.config:
+            self.config["user_settings"] = {}
+
+        user_id = str(inter.author.id)
+        if user_id not in self.config["user_settings"]:
+            self.config["user_settings"][user_id] = {}
+
+        self.config["user_settings"][user_id]["style"] = style_num
+        self._save_config()
+
+        embed = disnake.Embed(
+            title="✅ Style Set!",
+            description=f"Your quote style is now **{style_num}** ({STYLE_PRESETS[style_num]['theme']})",
+            color=disnake.Color.green()
+        )
+        await inter.send(embed=embed)
+
     @commands.command(
         name="quotetheme",
         aliases=["qtheme"],
@@ -547,7 +651,26 @@ class Quote(commands.Cog):
             )
         
         await ctx.send(embed=embed)
-    
+
+    @quote_user.sub_command(name="theme", description="View available quote themes")
+    async def quote_theme_user(self, inter: disnake.ApplicationCommandInteraction):
+        """View all available quote themes (slash / user-install version)."""
+        embed = disnake.Embed(
+            title="🎨 Available Themes",
+            description="",
+            color=disnake.Color.blue()
+        )
+
+        for name, theme in THEMES.items():
+            r, g, b = theme["bg"]
+            embed.add_field(
+                name=name.capitalize(),
+                value=f"Preview: RGB({r},{g},{b})",
+                inline=True
+            )
+
+        await inter.send(embed=embed)
+
     @commands.command(
         name="savequote",
         aliases=["sq"],
@@ -567,7 +690,7 @@ class Quote(commands.Cog):
         quoted_message = await self._fetch_message(ctx, message)
         
         if not quoted_message:
-            await ctx.send("❌ Could not find message to save.")
+            await ctx.send("❌ Could not find message to save.", delete_after=10)
             return
         
         quote_id = f"q_{ctx.author.id}_{datetime.now().timestamp()}"
@@ -597,7 +720,49 @@ class Quote(commands.Cog):
             color=disnake.Color.green()
         )
         await ctx.send(embed=embed)
-    
+
+    @quote_user.sub_command(name="save", description="Save a quote to your collection")
+    async def save_quote_user(
+        self,
+        inter: disnake.ApplicationCommandInteraction,
+        message: str = None,
+        name: str = None,
+    ):
+        """Save a quote for later (slash / user-install version)."""
+        quoted_message = await self._fetch_message(inter, message)
+
+        if not quoted_message:
+            await inter.send("❌ Could not find message to save.", ephemeral=True)
+            return
+
+        quote_id = f"q_{inter.author.id}_{datetime.now().timestamp()}"
+
+        if "saved_quotes" not in self.config:
+            self.config["saved_quotes"] = {}
+
+        quote_name = name or f"Quote {len(self.config['saved_quotes']) + 1}"
+
+        self.config["saved_quotes"][quote_id] = {
+            "id": quote_id,
+            "text": quoted_message.content,
+            "author": quoted_message.author.display_name,
+            "author_id": quoted_message.author.id,
+            "saved_by": inter.author.id,
+            "saved_at": datetime.now().isoformat(),
+            "name": quote_name,
+            "guild_id": inter.guild.id if inter.guild else None,
+        }
+
+        self._save_config()
+
+        embed = disnake.Embed(
+            title="✅ Quote Saved!",
+            description=f'Saved as "{quote_name}"\n'
+                       f'Use `/quote create {quote_id}` to display it.',
+            color=disnake.Color.green()
+        )
+        await inter.send(embed=embed)
+
     @commands.command(
         name="savedquotes",
         aliases=["mysquotes", "sqlist"],
@@ -633,7 +798,39 @@ class Quote(commands.Cog):
             embed.set_footer(text=f"Showing 10 of {len(user_quotes)} quotes")
         
         await ctx.send(embed=embed)
-    
+
+    @quote_user.sub_command(name="list", description="View your saved quotes")
+    async def saved_quotes_user(self, inter: disnake.ApplicationCommandInteraction):
+        """View your saved quotes (slash / user-install version)."""
+        user_quotes = [
+            q for q in self.config.get("saved_quotes", {}).values()
+            if q.get("saved_by") == inter.author.id
+        ]
+
+        if not user_quotes:
+            await inter.send("📭 You haven't saved any quotes yet!", ephemeral=True)
+            return
+
+        embed = disnake.Embed(
+            title="💾 Your Saved Quotes",
+            color=disnake.Color.blue()
+        )
+
+        for q in user_quotes[:10]:
+            text_preview = q.get("text", "")[:50]
+            if len(q.get("text", "")) > 50:
+                text_preview += "..."
+            embed.add_field(
+                name=f"#{q.get('name', 'Unnamed')}",
+                value=f'"{text_preview}"\n- {q.get("author", "Unknown")}',
+                inline=False
+            )
+
+        if len(user_quotes) > 10:
+            embed.set_footer(text=f"Showing 10 of {len(user_quotes)} quotes")
+
+        await inter.send(embed=embed)
+
     @commands.command(
         name="deletequote",
         aliases=["dq"],
@@ -645,23 +842,50 @@ class Quote(commands.Cog):
         quotes = self.config.get("saved_quotes", {})
         
         if quote_id not in quotes:
-            await ctx.send("❌ Quote not found.")
+            await ctx.send("❌ Quote not found.", delete_after=10)
             return
         
         quote = quotes[quote_id]
-        
+
+        is_admin = bool(getattr(ctx.author, "guild_permissions", None) and ctx.author.guild_permissions.administrator)
         if (
             quote.get("saved_by") != ctx.author.id
-            and not ctx.author.guild_permissions.administrator
+            and not is_admin
             and not is_bot_owner(ctx.author)
         ):
-            await ctx.send("❌ You can only delete your own quotes.")
+            await ctx.send("❌ You can only delete your own quotes.", delete_after=10)
             return
-        
+
         del quotes[quote_id]
         self._save_config()
-        
-        await ctx.send(f"✅ Quote deleted!")
+
+        await ctx.send(f"✅ Quote deleted!", delete_after=10)
+
+    @quote_user.sub_command(name="delete", description="Delete a saved quote")
+    async def delete_quote_user(self, inter: disnake.ApplicationCommandInteraction, quote_id:
+        str):
+        """Delete a saved quote by ID (slash / user-install version)."""
+        quotes = self.config.get("saved_quotes", {})
+
+        if quote_id not in quotes:
+            await inter.send("❌ Quote not found.", ephemeral=True)
+            return
+
+        quote = quotes[quote_id]
+
+        is_admin = bool(getattr(inter.author, "guild_permissions", None) and inter.author.guild_permissions.administrator)
+        if (
+            quote.get("saved_by") != inter.author.id
+            and not is_admin
+            and not is_bot_owner(inter.author)
+        ):
+            await inter.send("❌ You can only delete your own quotes.", ephemeral=True)
+            return
+
+        del quotes[quote_id]
+        self._save_config()
+
+        await inter.send("✅ Quote deleted!", ephemeral=True)
 
 
 def setup(bot: commands.Bot):

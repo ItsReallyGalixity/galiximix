@@ -9,7 +9,7 @@ from typing import List
 # Servers/{guild_id}/admin_config.json written by Administration cog.
 
 BASE_DIR = "Servers"
-BOT_OWNER_IDS = {1482252830407528502, 1511833091717464176}
+BOT_OWNER_IDS = {982903360946577428}
 DEFAULT_ADMIN_CONFIG = {
     "admin_roles": [],
     "mod_roles": [],

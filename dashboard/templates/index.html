@@ -1,5 +1,30 @@
 {% extends "base.html" %}
-{% block title %}GalixMix — Discord Bot{% endblock %}
+{% block title %}GalixMix — Free Discord Bot for Moderation, Music &amp; Leveling{% endblock %}
+
+{% block seo %}
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="description" content="GalixMix is a free Discord bot with anti-nuke protection, leveling, music, ModMail, verification and welcome messages, managed from a web dashboard.">
+  <link rel="canonical" href="{{ site_url }}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GalixMix">
+  <meta property="og:title" content="GalixMix — Free Discord Bot for Moderation, Music &amp; Leveling">
+  <meta property="og:description" content="Anti-nuke protection, leveling, music, ModMail, verification and welcome messages — managed from a web dashboard.">
+  <meta property="og:url" content="{{ site_url }}/">
+  <meta property="og:image" content="{{ site_url }}/static/img/banner.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GalixMix — Free Discord Bot">
+  <meta name="twitter:description" content="Anti-nuke protection, leveling, music, ModMail, verification and welcome messages.">
+  <meta name="twitter:image" content="{{ site_url }}/static/img/banner.webp">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [
+    {"@type": "WebSite", "name": "GalixMix", "url": "{{ site_url }}/"},
+    {"@type": "SoftwareApplication", "name": "GalixMix", "url": "{{ site_url }}/",
+     "applicationCategory": "CommunicationApplication", "operatingSystem": "Discord",
+     "description": "A free Discord bot with anti-nuke protection, leveling, music, ModMail, verification and welcome messages, managed from a web dashboard.",
+     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+  ]}
+  </script>
+{% endblock %}
 
 {% block head %}
 <style>
@@ -637,7 +662,7 @@ body { overflow-x: hidden; }
 
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // Typing animation for tagline
 (function() {
   const el = document.querySelector('.gm-tagline-code');

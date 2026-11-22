@@ -547,6 +547,118 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
   cursor:pointer;font-size:13px;display:block;margin:8px auto;
 }
 .load-btn:hover{background:rgba(255,255,255,.06);color:var(--t1)}
+
+/* ─── Rich markdown extras ────────────────────── */
+.msg-content h1.md-h{font-size:1.5em;font-weight:700;color:var(--t1);margin:4px 0 2px}
+.msg-content h2.md-h{font-size:1.25em;font-weight:700;color:var(--t1);margin:4px 0 2px}
+.msg-content h3.md-h{font-size:1.05em;font-weight:700;color:var(--t1);margin:4px 0 2px}
+.msg-content .md-subtext{font-size:.8125em;color:var(--t3)}
+.msg-content ul.md-ul{margin:2px 0 2px 20px;padding:0}
+.msg-content ul.md-ul li{list-style:disc;margin:1px 0}
+.md-emoji{width:1.375em;height:1.375em;vertical-align:bottom;object-fit:contain}
+.md-emoji.jumbo{width:2.75em;height:2.75em}
+.md-ts{background:var(--bg3);border-radius:3px;padding:0 3px;font-size:.9em;color:var(--t1);white-space:nowrap}
+.mention.mention-role{background:rgba(88,101,242,.18)}
+.mention.mention-here{background:rgba(88,101,242,.15)}
+.att-video{max-width:min(480px,100%);max-height:340px;border-radius:6px;display:block}
+.att-audio{width:min(420px,100%);height:40px}
+
+/* ─── Emoji picker ────────────────────────────── */
+#emoji-pop{
+  display:none;position:fixed;z-index:700;width:340px;height:380px;
+  background:var(--bg0);border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.6);
+  flex-direction:column;overflow:hidden;
+}
+#emoji-pop.show{display:flex}
+#emoji-search{margin:8px;padding:7px 10px;background:var(--bg3);border:none;border-radius:4px;color:var(--t1);font:14px inherit;outline:none}
+#emoji-grid{flex:1;overflow-y:auto;padding:0 8px 8px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px}
+.emoji-cat-label{width:100%;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--t3);padding:8px 4px 2px;letter-spacing:.5px}
+.emoji-btn{
+  width:36px;height:36px;border:none;background:none;cursor:pointer;border-radius:4px;
+  font-size:22px;display:flex;align-items:center;justify-content:center;line-height:1;
+}
+.emoji-btn:hover{background:rgba(255,255,255,.08)}
+.emoji-btn img{width:24px;height:24px;object-fit:contain}
+
+/* ─── Autocomplete ───────────────────────────── */
+#ac-pop{
+  display:none;position:absolute;left:16px;right:16px;bottom:100%;
+  margin-bottom:4px;background:var(--bg0);border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);max-height:260px;overflow-y:auto;z-index:60;
+}
+#ac-pop.show{display:block}
+#ac-head{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--t3);padding:8px 12px 4px}
+.ac-item{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+.ac-item.sel,.ac-item:hover{background:var(--acc);color:#fff}
+.ac-av{width:20px;height:20px;border-radius:50%;flex-shrink:0;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.ac-av img{width:20px;height:20px;border-radius:50%}
+.ac-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.ac-sub{color:var(--t3);font-size:12px;margin-left:auto}
+.ac-item.sel .ac-sub{color:rgba(255,255,255,.7)}
+
+/* ─── Quick switcher (Ctrl+K) ─────────────────── */
+#qs-bg{display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.6);align-items:flex-start;justify-content:center;padding-top:12vh}
+#qs-bg.show{display:flex}
+#qs-box{width:560px;max-width:92vw;background:var(--bg2);border-radius:10px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+#qs-input{width:100%;padding:16px 18px;background:var(--bg2);border:none;color:var(--t1);font:17px inherit;outline:none}
+#qs-list{max-height:52vh;overflow-y:auto;border-top:1px solid rgba(255,255,255,.06)}
+.qs-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;font-size:15px}
+.qs-item.sel,.qs-item:hover{background:var(--acc);color:#fff}
+.qs-icon{font-size:16px;opacity:.8;width:22px;text-align:center;flex-shrink:0}
+.qs-crumb{color:var(--t3);font-size:12px;margin-left:auto}
+.qs-item.sel .qs-crumb{color:rgba(255,255,255,.75)}
+
+/* ─── Jump to present / new-messages divider ─── */
+#jump-present{
+  display:none;position:absolute;left:0;right:0;bottom:0;
+  background:var(--acc);color:#fff;font-size:13px;font-weight:600;
+  padding:6px 16px;cursor:pointer;align-items:center;justify-content:space-between;
+}
+#jump-present.show{display:flex}
+.new-divider{display:flex;align-items:center;gap:8px;padding:4px 16px;color:var(--red);font-size:11px;font-weight:700;text-transform:uppercase}
+.new-divider::before{content:'';flex:1;height:1px;background:var(--red)}
+.new-divider::after{content:'NEW';background:var(--red);color:#fff;border-radius:0 4px 4px 0;padding:1px 4px;font-size:10px}
+
+/* ─── Pins popover ───────────────────────────── */
+#pins-pop{
+  display:none;position:fixed;z-index:650;width:420px;max-width:92vw;max-height:60vh;
+  background:var(--bg0);border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,.6);overflow:hidden;flex-direction:column;
+}
+#pins-pop.show{display:flex}
+#pins-head{padding:12px 14px;font-weight:700;border-bottom:1px solid rgba(0,0,0,.3);flex-shrink:0}
+#pins-body{overflow-y:auto;padding:8px}
+.pin-card{background:var(--bg2);border-radius:6px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.pin-card:hover{background:var(--bg3)}
+.pin-card-author{font-weight:600;color:var(--t1);font-size:12px;margin-bottom:2px}
+.pin-card-content{color:var(--t2);white-space:pre-wrap;word-break:break-word;max-height:60px;overflow:hidden}
+
+/* ─── Search panel ──────────────────────────── */
+#search-panel{
+  display:none;position:absolute;top:48px;right:0;width:420px;max-width:100vw;
+  height:calc(100% - 48px);background:var(--bg1);border-left:1px solid rgba(0,0,0,.3);
+  flex-direction:column;z-index:40;
+}
+#search-panel.show{display:flex}
+#search-panel-head{padding:12px;border-bottom:1px solid rgba(0,0,0,.2);display:flex;gap:8px;align-items:center}
+#search-inp{flex:1;background:var(--bg0);border:1px solid rgba(255,255,255,.06);border-radius:4px;color:var(--t1);font:14px inherit;padding:7px 10px;outline:none}
+#search-results{flex:1;overflow-y:auto;padding:8px}
+.sr-item{background:var(--bg2);border-radius:6px;padding:8px 10px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.sr-item:hover{background:var(--bg3)}
+.sr-meta{font-size:11px;color:var(--t3);margin-bottom:3px}
+.sr-content{color:var(--t2);white-space:pre-wrap;word-break:break-word;max-height:80px;overflow:hidden}
+
+/* ─── chat header search box ─────────────────── */
+#chat-header-search{
+  background:var(--bg0);border:1px solid rgba(255,255,255,.06);border-radius:4px;
+  color:var(--t1);font:13px inherit;padding:5px 9px;width:160px;outline:none;
+  transition:width .15s;margin-left:auto;
+}
+#chat-header-search:focus{width:220px;border-color:var(--acc)}
+
+/* voice member sublist */
+.ch-voice-members{margin:0 8px 4px 34px;display:flex;flex-direction:column;gap:2px}
+.ch-vm{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t3);padding:2px 4px}
+.ch-vm-av{width:20px;height:20px;border-radius:50%;background:var(--bg3);flex-shrink:0;object-fit:cover}
 </style>
 </head>
 <body>
@@ -557,6 +669,7 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
   <button class="rail-btn dm-btn" id="dm-btn" title="Direct Messages" onclick="viewDMs()">
     <div class="rail-pip"></div>💬
   </button>
+  <button class="rail-btn dm-btn" id="new-dm-btn" title="Start a direct message" onclick="openNewDM()">＋</button>
   <div class="rail-divider"></div>
   <div id="rail-guilds"></div>
 </div>
@@ -580,25 +693,30 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
 </div>
 
 <!-- Chat -->
-<div id="chat">
+<div id="chat" style="position:relative">
   <div id="chat-header">
     <span id="chat-header-icon">#</span>
     <span id="chat-header-name" style="color:var(--t3)">no channel selected</span>
     <span id="chat-header-sep" style="display:none"></span>
     <span id="chat-header-topic"></span>
+    <input id="chat-header-search" placeholder="Search" onkeydown="if(event.key==='Enter')runHeaderSearch(this.value)">
+    <button class="header-btn" id="pins-btn" onclick="togglePins(event)" title="Pinned Messages">📌</button>
     <button class="header-btn" id="toggle-members-btn" onclick="toggleMembers()" title="Toggle member list">👥</button>
   </div>
-  <div id="msgs">
+  <div id="msgs" style="position:relative">
     <div id="welcome">
       <div class="wi">🤖</div>
       <h2>Bot Client</h2>
       <p>Select a server and channel to start.</p>
     </div>
   </div>
+  <div id="jump-present" onclick="jumpToPresent()"><span>🔻 You have unread messages</span><span>Jump to Present ↓</span></div>
   <div id="typing-bar"><span id="typing-text"></span></div>
-  <div id="input-wrap">
+  <div id="input-wrap" style="position:relative">
+    <div id="ac-pop"><div id="ac-head"></div><div id="ac-list"></div></div>
     <div id="reply-bar">
       ↩ Replying to <strong id="reply-name" style="margin-left:4px"></strong>
+      <label style="margin-left:12px;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="reply-ping" checked style="accent-color:var(--acc)"> @ mention</label>
       <button id="reply-cancel" onclick="cancelReply()">✕</button>
     </div>
     <div id="file-chips"></div>
@@ -606,8 +724,17 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
       <button class="inp-btn" onclick="document.getElementById('file-input').click()" title="Attach">📎</button>
       <input type="file" id="file-input" multiple>
       <textarea id="msg-input" rows="1" placeholder="Message #channel…"></textarea>
+      <button class="inp-btn" id="emoji-btn" onclick="toggleEmojiPicker(event)" title="Emoji">😊</button>
       <button class="inp-btn" id="send-btn" onclick="sendMsg()" title="Send">➤</button>
     </div>
+  </div>
+  <!-- Search panel -->
+  <div id="search-panel">
+    <div id="search-panel-head">
+      <input id="search-inp" placeholder="Search this server…" onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="header-btn" onclick="closeSearch()" title="Close">✕</button>
+    </div>
+    <div id="search-results"></div>
   </div>
 </div>
 
@@ -625,6 +752,7 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
     <div id="up-roles"></div>
     <div id="up-actions">
       <button class="up-btn up-btn-primary" id="up-mention">Mention</button>
+      <button class="up-btn up-btn-primary" id="up-dm">DM</button>
       <button class="up-btn up-btn-secondary" id="up-copy">Copy ID</button>
     </div>
   </div>
@@ -641,10 +769,13 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
     <div class="sn-item active" data-tab="s-overview" onclick="switchSTab('s-overview',this)">📋 Overview</div>
     <div class="sn-item" data-tab="s-roles" onclick="switchSTab('s-roles',this)">🎭 Roles</div>
     <div class="sn-item" data-tab="s-channels" onclick="switchSTab('s-channels',this)">💬 Channels</div>
+    <div class="sn-item" data-tab="s-emojis" onclick="switchSTab('s-emojis',this)">😀 Emojis</div>
+    <div class="sn-item" data-tab="s-invites" onclick="switchSTab('s-invites',this)">🔗 Invites</div>
     <div class="sn-sep"></div>
-    <div class="sn-label">Members</div>
+    <div class="sn-label">Moderation</div>
     <div class="sn-item" data-tab="s-members" onclick="switchSTab('s-members',this)">👥 Members</div>
     <div class="sn-item" data-tab="s-bans" onclick="switchSTab('s-bans',this)">🔨 Bans</div>
+    <div class="sn-item" data-tab="s-audit" onclick="switchSTab('s-audit',this)">📜 Audit Log</div>
   </nav>
   <div id="settings-content">
     <!-- Overview -->
@@ -663,7 +794,26 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
         <select class="ss" id="ov-ecf"><option value="0">Disabled</option><option value="1">Without roles</option><option value="2">All members</option></select></div>
       <div class="sg"><label class="sl">AFK Timeout</label>
         <select class="ss" id="ov-afk"><option value="60">1m</option><option value="300">5m</option><option value="900">15m</option><option value="1800">30m</option><option value="3600">1h</option></select></div>
+      <div class="sg"><label class="sl">AFK Channel</label><select class="ss" id="ov-afkch"><option value="">None</option></select></div>
+      <div class="sg"><label class="sl">System Messages Channel</label><select class="ss" id="ov-sysch"><option value="">None</option></select></div>
       <button class="sb sb-p" onclick="saveOverview()">Save Changes</button>
+    </div>
+    <!-- Emojis -->
+    <div id="s-emojis" class="stab">
+      <div class="s-title">Emojis</div>
+      <div class="ibtns"><button class="sb sb-p" onclick="document.getElementById('emoji-upload').click()">+ Upload Emoji</button>
+        <input type="file" id="emoji-upload" accept="image/png,image/jpeg,image/gif" style="display:none"></div>
+      <div id="emojis-list"></div>
+    </div>
+    <!-- Invites -->
+    <div id="s-invites" class="stab">
+      <div class="s-title">Invites</div>
+      <div id="invites-list"></div>
+    </div>
+    <!-- Audit Log -->
+    <div id="s-audit" class="stab">
+      <div class="s-title">Audit Log</div>
+      <div id="audit-list"></div>
     </div>
     <!-- Roles -->
     <div id="s-roles" class="stab">
@@ -753,20 +903,37 @@ blockquote{border-left:4px solid var(--bg3);padding:0 8px;margin:4px 0;color:var
   </div>
 </div>
 
+<!-- Emoji picker -->
+<div id="emoji-pop">
+  <input id="emoji-search" placeholder="Search emoji…" oninput="renderEmojiGrid(this.value)">
+  <div id="emoji-grid"></div>
+</div>
+
+<!-- Pins popover -->
+<div id="pins-pop">
+  <div id="pins-head">📌 Pinned Messages</div>
+  <div id="pins-body"></div>
+</div>
+
+<!-- Quick switcher -->
+<div id="qs-bg" onclick="if(event.target===this)closeQuickSwitcher()">
+  <div id="qs-box">
+    <input id="qs-input" placeholder="Where would you like to go?" autocomplete="off">
+    <div id="qs-list"></div>
+  </div>
+</div>
+
 <!-- Lightbox -->
 <div id="lightbox" onclick="this.classList.remove('show')"><img id="lb-img" src=""></div>
 
 <!-- Toast -->
 <div id="toast"></div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // ──────────────────────────────────────────────────────────────
 //  Config
 // ──────────────────────────────────────────────────────────────
-const BOT_TOKEN = "{{ bot_token }}";
 const API = '/api/client';
-const GW_URL = 'wss://gateway.discord.gg/?v=10&encoding=json';
-const INTENTS = 1|2|4|512|1024|4096|32768; // GUILDS|GUILD_MEMBERS|GUILD_BANS|GUILD_MESSAGES|REACTIONS|DMs|MESSAGE_CONTENT
 
 // ──────────────────────────────────────────────────────────────
 //  State
@@ -778,6 +945,8 @@ const S = {
   members: {},             // guildId → {userId → member}
   presences: {},           // guildId → {userId → status}
   roles: {},               // guildId → [role]
+  emojis: {},              // guildId → [emoji]
+  voice: {},               // guildId → {channelId → [userId]}
   currentGuild: null,
   currentChannel: null,
   dmChannels: [],
@@ -791,6 +960,7 @@ const S = {
   cachedChannels: [],
   cachedMembers: [],
   modalFn: null,
+  channelStream: null,
 };
 let modalFn = null;
 
@@ -817,14 +987,49 @@ function fmtDay(iso){return new Date(iso).toLocaleDateString([],{weekday:'long',
 function fmtSz(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB'}
 function toast(msg,ms=3000){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms)}
 
-// Markdown parser
+// Resolve a user id → display name from caches
+function userName(id){
+  for(const gid in S.members){const m=S.members[gid]?.[id];if(m)return m.nick||m.user?.global_name||m.user?.username||id}
+  if(S.bot?.id===id)return S.bot.global_name||S.bot.username||id;
+  for(const cid in S.channels){const r=(S.channels[cid].recipients||[]).find(u=>u.id===id);if(r)return r.global_name||r.username||id}
+  return id;
+}
+function fmtDiscordTs(unix,style){
+  const d=new Date(unix*1000);
+  switch(style){
+    case 't':return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    case 'T':return d.toLocaleTimeString([]);
+    case 'd':return d.toLocaleDateString();
+    case 'D':return d.toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'});
+    case 'F':return d.toLocaleString([],{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    case 'R':{const s=(unix*1000-Date.now())/1000,a=Math.abs(s);const u=a<60?[a,'second']:a<3600?[a/60,'minute']:a<86400?[a/3600,'hour']:a<2592000?[a/86400,'day']:a<31536000?[a/2592000,'month']:[a/31536000,'year'];return `${Math.round(u[0])} ${u[1]}${Math.round(u[0])!==1?'s':''} ${s<0?'ago':'from now'}`}
+    default:return d.toLocaleString([],{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+}
+
+// Markdown parser (Discord-flavoured)
 function md(s){
   if(!s)return'';
+  const stash=[];
+  const keep=h=>{stash.push(h);return ''+(stash.length-1)+''};
+  s=String(s);
+  s=s.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>keep(`<pre><code class="lang-${esc(l)}">${esc(c)}</code></pre>`));
+  s=s.replace(/`([^`\n]+)`/g,(_,c)=>keep(`<code>${esc(c)}</code>`));
   s=esc(s);
-  s=s.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code class="lang-${l}">${c}</code></pre>`);
-  s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
-  s=s.replace(/\|\|(.+?)\|\|/g,'<span class="spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
+  s=s.replace(/&lt;(a)?:(\w{2,32}):(\d+)&gt;/g,(_,a,n,id)=>keep(`<img class="md-emoji" alt=":${esc(n)}:" title=":${esc(n)}:" src="https://cdn.discordapp.com/emojis/${id}.${a?'gif':'webp'}?size=48">`));
+  s=s.replace(/&lt;t:(-?\d+)(?::([tTdDfFR]))?&gt;/g,(_,ts,st)=>`<span class="md-ts" title="${esc(fmtDiscordTs(+ts,'F'))}">${esc(fmtDiscordTs(+ts,st))}</span>`);
+  s=s.replace(/&lt;@!?(\d+)&gt;/g,(_,id)=>`<span class="mention" title="${id}">@${esc(userName(id))}</span>`);
+  s=s.replace(/&lt;#(\d+)&gt;/g,(_,id)=>`<span class="mention" onclick="if(S.channels['${id}'])selectChannel('${id}')" style="cursor:pointer">#${esc(S.channels[id]?.name||id)}</span>`);
+  s=s.replace(/&lt;@&amp;(\d+)&gt;/g,(_,id)=>{const r=(S.roles[S.currentGuild]||[]).find(x=>x.id===id);const c=r&&r.color?`color:#${r.color.toString(16).padStart(6,'0')}`:'';return `<span class="mention mention-role" style="${c}">@${esc(r?r.name:'role')}</span>`});
+  s=s.replace(/(^|[\s(])@(everyone|here)\b/g,'$1<span class="mention mention-here">@$2</span>');
+  s=s.replace(/^### (.+)$/gm,'<h3 class="md-h">$1</h3>');
+  s=s.replace(/^## (.+)$/gm,'<h2 class="md-h">$1</h2>');
+  s=s.replace(/^# (.+)$/gm,'<h1 class="md-h">$1</h1>');
+  s=s.replace(/^-# (.+)$/gm,'<span class="md-subtext">$1</span>');
+  s=s.replace(/^&gt;&gt;&gt; ([\s\S]+)$/m,'<blockquote>$1</blockquote>');
   s=s.replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>');
+  s=s.replace(/(?:^[*-] .+(?:\n|$))+/gm,m=>'<ul class="md-ul">'+m.trim().split('\n').map(li=>`<li>${li.replace(/^[*-] /,'')}</li>`).join('')+'</ul>');
+  s=s.replace(/\|\|([\s\S]+?)\|\|/g,'<span class="spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
   s=s.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
   s=s.replace(/\*(.+?)\*/g,'<em>$1</em>');
@@ -832,41 +1037,52 @@ function md(s){
   s=s.replace(/__(.+?)__/g,'<u>$1</u>');
   s=s.replace(/_(.+?)_/g,'<em>$1</em>');
   s=s.replace(/~~(.+?)~~/g,'<s>$1</s>');
-  s=s.replace(/&lt;@!?(\d+)&gt;/g,'<span class="mention">@$1</span>');
-  s=s.replace(/&lt;#(\d+)&gt;/g,(_,id)=>`<span class="mention">#${esc(S.channels[id]?.name||id)}</span>`);
-  s=s.replace(/&lt;@&amp;(\d+)&gt;/g,'<span class="mention">@role</span>');
-  s=s.replace(/(https?:\/\/[^\s<>"]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s()]+)\)/g,(_,t,u)=>keep(`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`));
+  s=s.replace(/(https?:\/\/[^\s<>"]+)/g,u=>keep(`<a href="${u}" target="_blank" rel="noopener">${u}</a>`));
+  s=s.replace(/:([a-z0-9_+-]{2,32}):/gi,(m,n)=>EMOJI_SHORT[n.toLowerCase()]||m);
+  s=s.replace(/(\d+)/g,(_,i)=>stash[+i]);
   return s;
 }
 
 // ──────────────────────────────────────────────────────────────
-//  Gateway
+//  Server-backed client bootstrap
+//  Discord credentials stay on the server; browsers never connect as the bot.
 // ──────────────────────────────────────────────────────────────
-class Gateway {
-  constructor(){this.ws=null;this.hb=null;this.seq=null;this.sid=null;this.dead=false}
-  connect(){
-    this.ws=new WebSocket(GW_URL);
-    this.ws.onmessage=e=>this._msg(JSON.parse(e.data));
-    this.ws.onclose=()=>{if(!this.dead){clearInterval(this.hb);setTimeout(()=>this.connect(),5000)}}
-    this.ws.onerror=()=>{};
-    updateStatus('Connecting…','var(--gold)');
-  }
-  _msg(p){
-    if(p.s)this.seq=p.s;
-    if(p.op===10){clearInterval(this.hb);this.hb=setInterval(()=>this._send({op:1,d:this.seq}),p.d.heartbeat_interval*.9);this._identify()}
-    else if(p.op===11){}
-    else if(p.op===7){this.ws.close()}
-    else if(p.op===9){setTimeout(()=>this._identify(),5000)}
-    else if(p.op===0){onEvent(p.t,p.d)}
-  }
-  _identify(){this._send({op:2,d:{token:BOT_TOKEN,intents:INTENTS,properties:{os:'linux',browser:'gclient',device:'gclient'}}})}
-  _send(d){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(d))}
-  reqMembers(gid){this._send({op:8,d:{guild_id:gid,query:'',limit:0}})}
-  destroy(){this.dead=true;this.ws?.close()}
-}
-const gw=new Gateway();
-
 function updateStatus(label,color){document.getElementById('user-area-tag').textContent=label;document.getElementById('user-area-tag').style.color=color||'var(--t3)'}
+
+async function loadClient(){
+  updateStatus('Loading…','var(--gold)');
+  const [bot,guilds]=await Promise.all([api('/bot'),api('/guilds')]);
+  if(bot?.id){
+    S.bot=bot;
+    const av=document.getElementById('user-area-av');
+    const url=avUrl(bot,32);
+    av.innerHTML=url?`<img src="${url}" alt="">`:(bot.username||'?')[0].toUpperCase();
+    document.getElementById('user-area-name').textContent=bot.global_name||bot.username||'Bot';
+  }
+  if(Array.isArray(guilds)){
+    for(const guild of guilds)S.guilds[guild.id]=guild;
+    renderRail();
+    updateStatus('Online','var(--green)');
+  }else{
+    updateStatus('Unavailable','var(--red)');
+    toast('❌ Could not load bot servers');
+  }
+}
+
+async function loadGuildData(gid){
+  const [channels,roles,members]=await Promise.all([
+    api(`/guilds/${gid}/channels`),
+    api(`/guilds/${gid}/roles`),
+    api(`/guilds/${gid}/members?limit=1000`),
+  ]);
+  if(Array.isArray(channels))for(const channel of channels){channel.guild_id=gid;S.channels[channel.id]=channel;}
+  if(Array.isArray(roles))S.roles[gid]=roles;
+  if(Array.isArray(members)){
+    S.members[gid]={};
+    for(const member of members)if(member.user?.id)S.members[gid][member.user.id]=member;
+  }
+}
 
 // ──────────────────────────────────────────────────────────────
 //  Event handler
@@ -908,6 +1124,8 @@ function onEvent(t,d){
     case 'MESSAGE_DELETE': onMsgDelete(d); break;
     case 'MESSAGE_REACTION_ADD': case 'MESSAGE_REACTION_REMOVE': onReactionChange(t,d); break;
     case 'TYPING_START': onTyping(d); break;
+    case 'VOICE_STATE_UPDATE': applyVoiceState(d); break;
+    case 'GUILD_EMOJIS_UPDATE': S.emojis[d.guild_id]=d.emojis||[]; break;
   }
 }
 
@@ -934,6 +1152,8 @@ function onGuildCreate(d){
   // Presences
   if(!S.presences[d.id])S.presences[d.id]={};
   for(const p of d.presences||[])S.presences[d.id][p.user.id]=p.status;
+  ingestVoiceStates(d.id,d.voice_states);
+  if(Array.isArray(d.emojis))S.emojis[d.id]=d.emojis;
   renderRail();
 }
 
@@ -959,7 +1179,8 @@ function renderRail(){
 // ──────────────────────────────────────────────────────────────
 //  Guild select
 // ──────────────────────────────────────────────────────────────
-function selectGuild(gid,btn){
+async function selectGuild(gid,btn){
+  stopChannelStream();
   document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
   if(btn)btn.classList.add('active');
   S.currentGuild=gid;
@@ -967,10 +1188,10 @@ function selectGuild(gid,btn){
   const g=S.guilds[gid];
   document.getElementById('sidebar-header-name').textContent=g?.name||gid;
   document.getElementById('sidebar-gear').style.display='block';
+  document.getElementById('channel-list').innerHTML='<div style="padding:16px;color:var(--t3);font-size:13px">Loading channels…</div>';
+  await loadGuildData(gid);
   renderSidebar(gid);
   renderMemberList();
-  // Request offline members
-  gw.reqMembers(gid);
   // Reset chat to welcome
   document.getElementById('msgs').innerHTML=`<div id="welcome"><div class="wi">👋</div><h2>${esc(g?.name||'Server')}</h2><p>Pick a channel to start chatting.</p></div>`;
   document.getElementById('chat-header-name').textContent='no channel selected';
@@ -999,9 +1220,11 @@ function renderSidebar(gid){
     const row=document.createElement('div');
     row.className='ch-row'+(c.id===S.currentChannel?' active':'')+(S.unread.has(c.id)?' unread':'');
     row.setAttribute('data-id',c.id);
-    row.innerHTML=`<span class="ch-icon">${icon}</span><span class="ch-name">${esc(c.name)}</span>`;
+    const vcount=(c.type===2||c.type===13)?((S.voice[gid]?.[c.id]||[]).length):0;
+    row.innerHTML=`<span class="ch-icon">${icon}</span><span class="ch-name">${esc(c.name)}</span>${vcount?`<span class="ch-voice-count">${vcount}</span>`:''}`;
     if(c.type===0||c.type===5)row.onclick=()=>selectChannel(c.id);
     list.appendChild(row);
+    if(vcount){const vm=document.createElement('div');vm.innerHTML=voiceMembersHtml(gid,c.id);if(vm.firstChild)list.appendChild(vm.firstChild)}
   }
   for(const c of noCat)chEl(c);
   for(const cat of Object.values(cats)){
@@ -1018,6 +1241,10 @@ function renderSidebar(gid){
 //  Channel select
 // ──────────────────────────────────────────────────────────────
 async function selectChannel(cid){
+  stopChannelStream();
+  acHide();
+  document.getElementById('jump-present').classList.remove('show');
+  document.getElementById('pins-pop').classList.remove('show');
   S.currentChannel=cid;
   S.unread.delete(cid);
   cancelReply();
@@ -1025,7 +1252,8 @@ async function selectChannel(cid){
 
   document.querySelectorAll('.ch-row').forEach(r=>{r.classList.toggle('active',r.getAttribute('data-id')===cid);r.classList.remove('unread')});
   const ch=S.channels[cid]||{};
-  document.getElementById('chat-header-icon').textContent=ch.type===2?'🔊':ch.type===5?'📢':'#';
+  const isDM=ch.is_dm||ch.type===1||ch.type===3;
+  document.getElementById('chat-header-icon').textContent=isDM?'@':ch.type===2?'🔊':ch.type===5?'📢':'#';
   document.getElementById('chat-header-name').textContent=ch.name||cid;
   document.getElementById('chat-header-name').style.color='var(--t1)';
   if(ch.topic){
@@ -1035,7 +1263,7 @@ async function selectChannel(cid){
     document.getElementById('chat-header-sep').style.display='none';
     document.getElementById('chat-header-topic').textContent='';
   }
-  document.getElementById('msg-input').placeholder=`Message #${ch.name||cid}…`;
+  document.getElementById('msg-input').placeholder=isDM?`Message ${ch.name||'Direct Message'}…`:`Message #${ch.name||cid}…`;
 
   const msgs=document.getElementById('msgs');
   msgs.innerHTML='<div style="padding:32px;text-align:center;color:var(--t3)">Loading…</div>';
@@ -1058,6 +1286,25 @@ async function selectChannel(cid){
     msgs.appendChild(frag);
     msgs.scrollTop=msgs.scrollHeight;
   }
+  startChannelStream(cid,S.msgCache[cid]?.at(-1)?.id);
+}
+
+function stopChannelStream(){
+  if(S.channelStream){S.channelStream.close();S.channelStream=null;}
+}
+
+function startChannelStream(cid,lastId){
+  if(!window.EventSource)return;
+  const after=lastId?`?after=${encodeURIComponent(lastId)}`:'';
+  const stream=new EventSource(`${API}/channels/${encodeURIComponent(cid)}/stream${after}`);
+  S.channelStream=stream;
+  stream.onmessage=event=>{
+    if(cid!==S.currentChannel)return;
+    try{
+      const message=JSON.parse(event.data);
+      if(!S.msgCache[cid]?.some(item=>item.id===message.id))onMsgCreate(message);
+    }catch(_){/* Ignore malformed stream events and keep the connection alive. */}
+  };
 }
 
 async function loadOlder(cid,btn){
@@ -1123,8 +1370,13 @@ function buildMsg(msg,continued){
   if(msg.attachments?.length){
     attHtml='<div class="msg-attachments">';
     for(const a of msg.attachments){
-      const isImg=a.content_type?.startsWith('image/')||/\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.filename);
+      const ct=a.content_type||'';
+      const isImg=ct.startsWith('image/')||/\.(png|jpe?g|gif|webp|bmp)(\?|$)/i.test(a.filename);
+      const isVid=ct.startsWith('video/')||/\.(mp4|webm|mov|mkv)(\?|$)/i.test(a.filename);
+      const isAud=ct.startsWith('audio/')||/\.(mp3|ogg|wav|flac|m4a)(\?|$)/i.test(a.filename);
       if(isImg)attHtml+=`<img class="att-img" src="${esc(a.url)}" loading="lazy" onclick="openLb('${esc(a.url)}')" style="max-width:${Math.min(a.width||400,400)}px">`;
+      else if(isVid)attHtml+=`<video class="att-video" src="${esc(a.url)}" controls preload="metadata"></video>`;
+      else if(isAud)attHtml+=`<div class="att-file" style="flex-direction:column;align-items:stretch"><div class="att-file-name" style="margin-bottom:4px">${esc(a.filename)}</div><audio class="att-audio" src="${esc(a.url)}" controls preload="none"></audio></div>`;
       else attHtml+=`<div class="att-file"><span class="att-file-icon">📄</span><div class="att-file-info"><div class="att-file-name"><a href="${esc(a.url)}" target="_blank">${esc(a.filename)}</a></div><div class="att-file-size">${fmtSz(a.size||0)}</div></div></div>`;
     }
     attHtml+='</div>';
@@ -1162,9 +1414,11 @@ function buildMsg(msg,continued){
   // hover actions
   const isOwn=au.id===S.bot?.id;
   const actions=`<div class="msg-actions">
+    <button class="act-btn" title="Add Reaction" onclick="openReactionPicker('${msg.id}',event)">😀</button>
     <button class="act-btn" title="Reply" onclick="startReply('${msg.id}','${esc(au.global_name||au.username||'User')}')">↩</button>
     ${isOwn?`<button class="act-btn" title="Edit" onclick="editMsg('${msg.id}')">✏</button>`:''}
     ${isOwn?`<button class="act-btn" title="Delete" onclick="delMsg('${msg.id}')">🗑</button>`:''}
+    <button class="act-btn" title="Pin" onclick="pinMessage('${msg.id}')">📌</button>
     <button class="act-btn" title="Copy ID" onclick="navigator.clipboard.writeText('${msg.id}')">🔗</button>
   </div>`;
 
@@ -1207,11 +1461,16 @@ function onMsgCreate(m){
   const msgs=document.getElementById('msgs');
   const atBottom=msgs.scrollHeight-msgs.clientHeight-msgs.scrollTop<80;
   const prev=msgs.querySelector('.msg:last-of-type');
+  if(!atBottom&&!msgs.querySelector('.new-divider')&&m.author?.id!==S.bot?.id){
+    const nd=document.createElement('div');nd.className='new-divider';nd.textContent='';
+    msgs.appendChild(nd);
+  }
   const el=buildMsg(m,isContinued(prev,m));
   msgs.appendChild(el);
   if(!S.msgCache[m.channel_id])S.msgCache[m.channel_id]=[];
   S.msgCache[m.channel_id].push(m);
   if(atBottom)msgs.scrollTop=msgs.scrollHeight;
+  else updateJumpPresent();
   clearTyping(m.channel_id,m.author?.id);
 }
 
@@ -1273,10 +1532,10 @@ async function sendMsg(){
   const content=inp.value.trim();
   if(!content&&!S.pendingFiles.length)return;
   if(!S.currentChannel)return;
-  inp.value='';autoResize(inp);
+  inp.value='';autoResize(inp);acHide();
   const fd=new FormData();
   if(content)fd.append('content',content);
-  if(S.replyTo)fd.append('reply_to',S.replyTo.id);
+  if(S.replyTo){fd.append('reply_to',S.replyTo.id);fd.append('reply_ping',document.getElementById('reply-ping').checked?'1':'0');}
   S.pendingFiles.forEach((f,i)=>fd.append('files',f,f.name));
   cancelReply();S.pendingFiles=[];updateFileChips();
   const r=await fetch(`${API}/channels/${S.currentChannel}/messages`,{method:'POST',body:fd});
@@ -1319,7 +1578,7 @@ function startReply(id,name){
   document.getElementById('reply-bar').classList.add('on');
   document.getElementById('msg-input').focus();
 }
-function cancelReply(){S.replyTo=null;document.getElementById('reply-bar').classList.remove('on')}
+function cancelReply(){S.replyTo=null;document.getElementById('reply-bar').classList.remove('on');const rp=document.getElementById('reply-ping');if(rp)rp.checked=true}
 
 // ──────────────────────────────────────────────────────────────
 //  File handling
@@ -1340,8 +1599,13 @@ function updateFileChips(){
 // ──────────────────────────────────────────────────────────────
 function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,200)+'px'}
 const mi=document.getElementById('msg-input');
-mi.oninput=()=>autoResize(mi);
-mi.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}};
+mi.oninput=()=>composerInput();
+mi.onkeydown=e=>{
+  if(acState&&['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key)){e.preventDefault();return}
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg()}
+};
+mi.addEventListener('keyup',e=>{if(!['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key))composerInput()});
+mi.addEventListener('click',()=>composerInput());
 
 // ──────────────────────────────────────────────────────────────
 //  Member list
@@ -1424,6 +1688,7 @@ function showUser(uid,e){
   document.getElementById('up-roles').innerHTML=memberRoles.slice(0,10).map(r=>{const c=r.color?`#${r.color.toString(16).padStart(6,'0')}`:'#99aab5';return`<div class="up-role"><span class="up-role-dot" style="background:${c}"></span>${esc(r.name)}</div>`}).join('');
 
   document.getElementById('up-mention').onclick=()=>{const i=document.getElementById('msg-input');i.value+=(i.value?' ':'')+`<@${uid}>`;i.focus();closePopup()};
+  document.getElementById('up-dm').onclick=()=>{closePopup();openNewDM(uid)};
   document.getElementById('up-copy').onclick=()=>{navigator.clipboard.writeText(uid);toast('Copied ID');closePopup()};
 
   // Position near click
@@ -1449,12 +1714,16 @@ function showCtx(e,msg){
   const isOwn=msg.author?.id===S.bot?.id;
   const el=document.getElementById('ctx');
   const items=[
+    {label:'😀 Add Reaction',fn:()=>openReactionPicker(msg.id,e)},
     {label:'↩ Reply',fn:()=>startReply(msg.id,msg.author?.global_name||msg.author?.username||'User')},
     ...(isOwn?[{label:'✏ Edit',fn:()=>editMsg(msg.id)}]:[]),
-    {label:'📋 Copy Text',fn:()=>navigator.clipboard.writeText(msg.content||'')},
-    {label:'🔗 Copy ID',fn:()=>navigator.clipboard.writeText(msg.id)},
+    {label:'📌 Pin Message',fn:()=>pinMessage(msg.id)},
+    {label:'📌 Unpin Message',fn:()=>unpinMessage(msg.id)},
     {sep:true},
-    ...(isOwn?[{label:'🗑 Delete Message',danger:true,fn:()=>delMsg(msg.id)}]:[]),
+    {label:'📋 Copy Text',fn:()=>navigator.clipboard.writeText(msg.content||'')},
+    {label:'🔗 Copy Message Link',fn:()=>{navigator.clipboard.writeText(`https://discord.com/channels/${S.currentGuild||'@me'}/${msg.channel_id||S.currentChannel}/${msg.id}`);toast('Copied link')}},
+    {label:'🆔 Copy Message ID',fn:()=>navigator.clipboard.writeText(msg.id)},
+    ...(isOwn?[{sep:true},{label:'🗑 Delete Message',danger:true,fn:()=>delMsg(msg.id)}]:[]),
   ];
   el.innerHTML=items.map((it,i)=>it.sep?'<div class="ctx-sep"></div>':`<div class="ctx-item${it.danger?' danger':''}" onclick="ctxItems[${i}].fn();closeCtx()">${it.label}</div>`).join('');
   window.ctxItems=items;
@@ -1468,7 +1737,33 @@ document.addEventListener('click',()=>closeCtx());
 // ──────────────────────────────────────────────────────────────
 //  DMs
 // ──────────────────────────────────────────────────────────────
+function openNewDM(recipientId=''){
+  document.getElementById('modal-title').textContent='Start Direct Message';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="sg"><label class="sl">Discord User ID</label>
+      <input class="si" id="new-dm-user-id" value="${esc(recipientId)}" placeholder="Paste a user ID" inputmode="numeric" autocomplete="off">
+    </div>
+    <div style="font-size:12px;color:var(--t3);line-height:1.5">The bot can only open a DM when Discord permits it. This is a one-person action; recipient privacy settings and anti-spam limits still apply.</div>`;
+  document.getElementById('modal-footer').querySelector('.sb-p').textContent='Open DM';
+  modalFn=async()=>{
+    const input=document.getElementById('new-dm-user-id');
+    const id=input.value.trim();
+    if(!/^\d+$/.test(id)){toast('❌ Enter a valid Discord user ID');input.focus();return;}
+    if(id===S.bot?.id){toast('❌ The bot cannot DM itself');return;}
+    const dm=await api('/dms','POST',{recipient_id:id});
+    if(!dm?.id){toast('❌ '+(dm?.error||'Discord could not open this DM'));return;}
+    closeModal();
+    S.channels[dm.id]={...dm,name:dm.recipients?.[0]?.global_name||dm.recipients?.[0]?.username||dm.name||'DM',is_dm:true};
+    await viewDMs();
+    await selectChannel(dm.id);
+    toast('✅ Direct message opened');
+  };
+  document.getElementById('modal-bg').classList.add('show');
+  setTimeout(()=>document.getElementById('new-dm-user-id')?.focus(),0);
+}
+
 async function viewDMs(){
+  stopChannelStream();
   S.currentGuild=null;S.currentChannel=null;
   document.querySelectorAll('.rail-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('dm-btn').classList.add('active');
@@ -1480,15 +1775,23 @@ async function viewDMs(){
   const dms=await api('/dms');
   list.innerHTML='';
   if(Array.isArray(dms)){
+    S.dmChannels=dms;
+    if(!dms.length){
+      list.innerHTML='<div style="padding:16px;color:var(--t3);font-size:13px">No direct-message conversations yet.</div>';
+      return;
+    }
     for(const dm of dms){
       const row=document.createElement('div');row.className='ch-row';
       const recip=dm.recipients?.[0];
       const name=recip?.global_name||recip?.username||dm.name||'DM';
       const url=recip?avUrl(recip):null;
+      S.channels[dm.id]={...dm,name,is_dm:true};
       row.innerHTML=`${url?`<img src="${url}" style="width:28px;height:28px;border-radius:50%">`:'💬'} <span class="ch-name">${esc(name)}</span>`;
       row.onclick=()=>selectChannel(dm.id);
       list.appendChild(row);
     }
+  }else{
+    list.innerHTML='<div style="padding:16px;color:var(--red);font-size:13px">Could not load direct messages. Try again.</div>';
   }
 }
 
@@ -1541,8 +1844,11 @@ function switchSTab(tab,el){
   if(tab==='s-overview')loadOv();
   if(tab==='s-roles')loadRoles();
   if(tab==='s-channels')loadChSettings();
+  if(tab==='s-emojis')loadEmojis();
+  if(tab==='s-invites')loadInvites();
   if(tab==='s-members')loadMembers();
   if(tab==='s-bans')loadBans();
+  if(tab==='s-audit')loadAudit();
 }
 
 async function loadOv(){
@@ -1553,6 +1859,12 @@ async function loadOv(){
   document.getElementById('ov-notif').value=g.default_message_notifications??0;
   document.getElementById('ov-ecf').value=g.explicit_content_filter??0;
   document.getElementById('ov-afk').value=g.afk_timeout??300;
+  const chans=(await api(`/guilds/${S.settingsGuild}/channels`))||[];
+  const voiceOpts='<option value="">None</option>'+chans.filter(c=>c.type===2).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const textOpts='<option value="">None</option>'+chans.filter(c=>c.type===0).map(c=>`<option value="${c.id}">#${esc(c.name)}</option>`).join('');
+  const afkSel=document.getElementById('ov-afkch'),sysSel=document.getElementById('ov-sysch');
+  afkSel.innerHTML=voiceOpts;afkSel.value=g.afk_channel_id||'';
+  sysSel.innerHTML=textOpts;sysSel.value=g.system_channel_id||'';
 }
 async function saveOverview(){
   const r=await api(`/guilds/${S.settingsGuild}`,'PATCH',{
@@ -1562,6 +1874,8 @@ async function saveOverview(){
     default_message_notifications:+document.getElementById('ov-notif').value,
     explicit_content_filter:+document.getElementById('ov-ecf').value,
     afk_timeout:+document.getElementById('ov-afk').value,
+    afk_channel_id:document.getElementById('ov-afkch').value||null,
+    system_channel_id:document.getElementById('ov-sysch').value||null,
   });
   if(r?.id){toast('✅ Saved!');document.getElementById('sidebar-header-name').textContent=r.name}
   else toast('❌ '+(r?.error||'Failed'));
@@ -1712,7 +2026,11 @@ async function banById(){const uid=document.getElementById('ban-uid').value.trim
 // ──────────────────────────────────────────────────────────────
 //  Modal
 // ──────────────────────────────────────────────────────────────
-function closeModal(){document.getElementById('modal-bg').classList.remove('show');modalFn=null}
+function closeModal(){
+  document.getElementById('modal-bg').classList.remove('show');
+  document.getElementById('modal-footer').querySelector('.sb-p').textContent='Save';
+  modalFn=null;
+}
 
 // ──────────────────────────────────────────────────────────────
 //  User Settings
@@ -1783,12 +2101,455 @@ async function saveUserProfile(){
   } else toast('❌ '+(r?.error||'Failed'));
 }
 
-// ──────────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════
+//  Emoji data
+// ══════════════════════════════════════════════════════════════
+const EMOJI_SHORT={
+  smile:'😄',smiley:'😃',grin:'😁',laughing:'😆',rofl:'🤣',joy:'😂',
+  slight_smile:'🙂',wink:'😉',blush:'😊',heart_eyes:'😍',kissing_heart:'😘',
+  thinking:'🤔',neutral_face:'😐',expressionless:'😑',unamused:'😒',roll_eyes:'🙄',
+  smirk:'😏',flushed:'😳',pleading_face:'🥺',sob:'😭',cry:'😢',rage:'😡',angry:'😠',
+  triumph:'😤',sunglasses:'😎',nerd:'🤓',sweat_smile:'😅',relieved:'😌',
+  yawning_face:'🥱',sleeping:'😴',mask:'😷',dizzy_face:'😵',shush:'🤫',
+  hugging:'🤗',partying_face:'🥳',star_struck:'🤩',zany_face:'🤪',
+  thumbsup:'👍','+1':'👍',thumbsdown:'👎','-1':'👎',ok_hand:'👌',pinch:'🤏',
+  wave:'👋',raised_hands:'🙌',clap:'👏',pray:'🙏',muscle:'💪',point_up:'☝️',
+  point_down:'👇',point_left:'👈',point_right:'👉',fist:'✊',punch:'👊',
+  handshake:'🤝',v:'✌️',crossed_fingers:'🤞',call_me_hand:'🤙',metal:'🤘',
+  heart:'❤️',orange_heart:'🧡',yellow_heart:'💛',green_heart:'💚',blue_heart:'💙',
+  purple_heart:'💜',black_heart:'🖤',white_heart:'🤍',broken_heart:'💔',
+  sparkling_heart:'💖',two_hearts:'💕',fire:'🔥',sparkles:'✨',star:'⭐',star2:'🌟',
+  boom:'💥',zap:'⚡',dizzy:'💫',100:'💯',anger:'💢',sweat_drops:'💦',dash:'💨',
+  tada:'🎉',confetti_ball:'🎊',balloon:'🎈',gift:'🎁',trophy:'🏆',medal:'🏅',
+  rocket:'🚀',crown:'👑',gem:'💎',bell:'🔔',lock:'🔒',key:'🔑',hourglass:'⏳',
+  alarm_clock:'⏰',warning:'⚠️',no_entry:'⛔',white_check_mark:'✅',x:'❌',
+  heavy_check_mark:'✔️',ballot_box_with_check:'☑️',question:'❓',exclamation:'❗',
+  bulb:'💡',books:'📚',pencil:'✏️',memo:'📝',pushpin:'📌',paperclip:'📎',
+  link:'🔗',mag:'🔍',bar_chart:'📊',chart_with_upwards_trend:'📈',
+  robot:'🤖',ghost:'👻',alien:'👽',skull:'💀',clown:'🤡',poop:'💩',
+  eyes:'👀',brain:'🧠',speech_balloon:'💬',thought_balloon:'💭',zzz:'💤',
+  coffee:'☕',beer:'🍺',pizza:'🍕',hamburger:'🍔',cake:'🍰',cookie:'🍪',
+  earth_americas:'🌎',sunny:'☀️',crescent_moon:'🌙',rainbow:'🌈',snowflake:'❄️',
+  ocean:'🌊',christmas_tree:'🎄',jack_o_lantern:'🎃',cat:'🐱',dog:'🐶',
+  unicorn:'🦄',dragon:'🐉',butterfly:'🦋',frog:'🐸',monkey:'🐵',penguin:'🐧',
+  musical_note:'🎵',notes:'🎶',headphones:'🎧',microphone:'🎤',video_game:'🎮',
+  soccer:'⚽',basketball:'🏀',game_die:'🎲',dart:'🎯',check:'✅',
+};
+const EMOJI_LIST=[
+  ['Smileys','😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 🤡 👹 👺 👻 👽 👾 🤖'],
+  ['Gestures','👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 💪 🦾 ✍️ 💅 🤳'],
+  ['Hearts','❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟'],
+  ['Animals','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🕷️ 🦂 🐢 🐍 🦎 🐙 🦑 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊'],
+  ['Food','🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🌽 🌶️ 🥕 🧄 🧅 🥔 🍠 🥐 🍞 🥖 🥨 🧀 🥚 🍳 🥞 🧇 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🥙 🍜 🍝 🍣 🍦 🍰 🎂 🍫 🍬 🍭 🍩 🍪 ☕ 🍵 🍺 🍻 🥂 🍷 🥃 🍸'],
+  ['Activities','⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🎱 🏓 🏸 🥅 🏒 🏑 🥍 🏏 ⛳ 🎯 🎳 🎮 🎲 🧩 ♟️ 🎭 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🎷 🎺 🎸 🪕 🎻 🎪 🎟️ 🎫 🏆 🏅 🥇 🥈 🥉 🎗️'],
+  ['Travel','🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🚚 🚛 🚜 🛴 🚲 🛵 🏍️ 🚨 🚔 ✈️ 🚀 🛸 🚁 ⛵ 🚤 🛳️ ⛴️ 🚢 ⚓ 🗺️ 🗽 🗼 🏰 🏯 🎡 🎢 🎠 ⛲ ⛱️ 🏖️ 🏝️ ⛰️ 🏔️ 🌋 🗻'],
+  ['Objects','⌚ 📱 💻 ⌨️ 🖥️ 🖨️ 🖱️ 💽 💾 💿 📀 📷 📸 🎥 📺 📻 ⏰ ⏳ 📡 🔋 🔌 💡 🔦 🕯️ 🧯 🛒 💸 💵 💴 💶 💷 💰 💳 💎 ⚖️ 🔧 🔨 ⚒️ 🛠️ ⛏️ 🔩 ⚙️ 🧰 🧲 🔫 💣 🔪 🚬 ⚰️ 🔮 📿 💈 🔭 🔬 🩹 🩺 💊 💉'],
+  ['Symbols','❤️ 💯 ✅ ❌ ⭕ ❗ ❓ ⚠️ 🔞 ♻️ ✔️ ☑️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🔺 🔻 💠 🔘 🔳 🔲 ▶️ ⏸️ ⏹️ ⏺️ ⏭️ ⏮️ 🔀 🔁 🔂 ➕ ➖ ➗ ✖️ 💲 💱 ™️ ©️ ®️ 〰️ ➰ ➿ 🔚 🔙 🔛 🔝 🔜 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 ☀️ 🌙 ⛅ ☁️ 🌈 ❄️'],
+];
+
+// ══════════════════════════════════════════════════════════════
+//  Emoji picker
+// ══════════════════════════════════════════════════════════════
+let emojiTarget=null;   // {kind:'compose'} or {kind:'reaction',msgId}
+function toggleEmojiPicker(e){
+  e?.stopPropagation();
+  emojiTarget={kind:'compose'};
+  const pop=document.getElementById('emoji-pop');
+  if(pop.classList.contains('show')){pop.classList.remove('show');return}
+  positionPop(pop,e?.target,340,380);
+  pop.classList.add('show');
+  document.getElementById('emoji-search').value='';
+  renderEmojiGrid('');
+  setTimeout(()=>document.getElementById('emoji-search').focus(),0);
+}
+function openReactionPicker(msgId,e){
+  e?.stopPropagation();
+  emojiTarget={kind:'reaction',msgId};
+  const pop=document.getElementById('emoji-pop');
+  positionPop(pop,e?.target,340,380);
+  pop.classList.add('show');
+  document.getElementById('emoji-search').value='';
+  renderEmojiGrid('');
+  setTimeout(()=>document.getElementById('emoji-search').focus(),0);
+}
+function guildEmojis(){return (S.currentGuild&&S.emojis[S.currentGuild])||[]}
+function renderEmojiGrid(q){
+  q=(q||'').toLowerCase().trim();
+  const grid=document.getElementById('emoji-grid');
+  let html='';
+  const custom=guildEmojis().filter(em=>!q||em.name.toLowerCase().includes(q));
+  if(custom.length){
+    html+='<div class="emoji-cat-label">Server</div>';
+    for(const em of custom.slice(0,120)){
+      const url=`https://cdn.discordapp.com/emojis/${em.id}.${em.animated?'gif':'webp'}?size=48`;
+      html+=`<button class="emoji-btn" title=":${esc(em.name)}:" onclick="pickEmoji('&lt;${em.animated?'a':''}:${esc(em.name)}:${em.id}&gt;','${url}')"><img src="${url}" alt=""></button>`;
+    }
+  }
+  for(const [cat,str] of EMOJI_LIST){
+    const list=str.split(' ').filter(x=>x&&x!=='⏸️'||true);
+    const filtered=q?list.filter(x=>Object.keys(EMOJI_SHORT).some(k=>EMOJI_SHORT[k]===x&&k.includes(q))):list;
+    if(!filtered.length)continue;
+    html+=`<div class="emoji-cat-label">${cat}</div>`;
+    for(const ch of filtered)html+=`<button class="emoji-btn" onclick="pickEmoji(${JSON.stringify(ch)})">${ch}</button>`;
+  }
+  grid.innerHTML=html||'<div style="padding:20px;color:var(--t3)">No emoji found</div>';
+}
+function pickEmoji(token){
+  token=token.replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  if(emojiTarget?.kind==='reaction'){
+    const msgId=emojiTarget.msgId;
+    let enc;
+    const m=token.match(/^<a?:(\w+):(\d+)>$/);
+    if(m)enc=`${encodeURIComponent(m[1])}:${m[2]}`; else enc=encodeURIComponent(token);
+    fetch(`${API}/channels/${S.currentChannel}/react/${msgId}/${enc}`,{method:'PUT'}).then(r=>{if(!r.ok)toast('❌ Could not add reaction')});
+    document.getElementById('emoji-pop').classList.remove('show');
+    return;
+  }
+  const inp=document.getElementById('msg-input');
+  const pos=inp.selectionStart||inp.value.length;
+  inp.value=inp.value.slice(0,pos)+token+inp.value.slice(inp.selectionEnd||pos);
+  inp.focus();inp.selectionStart=inp.selectionEnd=pos+token.length;
+  autoResize(inp);
+}
+function positionPop(el,anchor,w,h){
+  const r=anchor?.getBoundingClientRect()||{left:innerWidth-w-20,bottom:innerHeight-20,top:innerHeight-20};
+  let x=Math.min(r.left,innerWidth-w-12);
+  let y=r.top-h-8; if(y<12)y=(r.bottom||r.top)+8;
+  el.style.left=Math.max(12,x)+'px';el.style.top=Math.max(12,y)+'px';
+}
+document.addEventListener('click',e=>{
+  const ep=document.getElementById('emoji-pop');
+  if(ep.classList.contains('show')&&!e.target.closest('#emoji-pop')&&!e.target.closest('#emoji-btn')&&!e.target.closest('[onclick*="openReactionPicker"]'))ep.classList.remove('show');
+  const pp=document.getElementById('pins-pop');
+  if(pp.classList.contains('show')&&!e.target.closest('#pins-pop')&&!e.target.closest('#pins-btn'))pp.classList.remove('show');
+});
+
+// ══════════════════════════════════════════════════════════════
+//  Composer autocomplete (@ mention, # channel, : emoji)
+// ══════════════════════════════════════════════════════════════
+let acState=null;   // {type,start,items,sel}
+function composerInput(){
+  const inp=document.getElementById('msg-input');
+  autoResize(inp);
+  const val=inp.value, caret=inp.selectionStart;
+  const upto=val.slice(0,caret);
+  let m;
+  if((m=upto.match(/(?:^|\s)([@#:])([\w-]*)$/))){
+    const type=m[1], term=m[2].toLowerCase();
+    const start=caret-m[2].length-1;
+    let items=[];
+    if(type==='@'){
+      const mem=Object.values(S.members[S.currentGuild]||{});
+      items=mem.filter(mm=>{const u=mm.user||{};return (mm.nick||u.global_name||u.username||'').toLowerCase().includes(term)})
+        .slice(0,8).map(mm=>({label:mm.nick||mm.user.global_name||mm.user.username,sub:'@'+(mm.user.username||''),insert:`<@${mm.user.id}>`,av:avUrl(mm.user,20),user:mm.user}));
+      const roles=(S.roles[S.currentGuild]||[]).filter(r=>r.name!=='@everyone'&&r.mentionable&&r.name.toLowerCase().includes(term)).slice(0,4)
+        .map(r=>({label:r.name,sub:'role',insert:`<@&${r.id}>`,dot:r.color?`#${r.color.toString(16).padStart(6,'0')}`:'#99aab5'}));
+      items=[...items,...roles];
+    } else if(type==='#'){
+      items=Object.values(S.channels).filter(c=>c.guild_id===S.currentGuild&&(c.type===0||c.type===5)&&c.name.toLowerCase().includes(term))
+        .slice(0,10).map(c=>({label:'#'+c.name,sub:'',insert:`<#${c.id}>`}));
+    } else if(type===':'){
+      if(term.length<2){acHide();return}
+      const ge=guildEmojis().filter(em=>em.name.toLowerCase().includes(term)).slice(0,6)
+        .map(em=>({label:':'+em.name+':',sub:'server',insert:`<${em.animated?'a':''}:${em.name}:${em.id}>`,img:`https://cdn.discordapp.com/emojis/${em.id}.webp?size=20`}));
+      const uni=Object.keys(EMOJI_SHORT).filter(k=>k.includes(term)).slice(0,8)
+        .map(k=>({label:EMOJI_SHORT[k]+' :'+k+':',sub:'',insert:EMOJI_SHORT[k]}));
+      items=[...ge,...uni];
+    }
+    if(!items.length){acHide();return}
+    acState={type,start,items,sel:0};
+    renderAc();
+  } else acHide();
+}
+function renderAc(){
+  const pop=document.getElementById('ac-pop');
+  const head={'@':'Members','#':'Text Channels',':':'Emoji'}[acState.type];
+  document.getElementById('ac-head').textContent=head;
+  document.getElementById('ac-list').innerHTML=acState.items.map((it,i)=>`
+    <div class="ac-item ${i===acState.sel?'sel':''}" onmousedown="event.preventDefault();applyAc(${i})">
+      ${it.av?`<span class="ac-av"><img src="${it.av}"></span>`:it.img?`<span class="ac-av"><img src="${it.img}"></span>`:it.dot?`<span class="ac-dot" style="background:${it.dot}"></span>`:'<span class="ac-av">'+esc((it.label||'?')[0])+'</span>'}
+      <span>${esc(it.label)}</span>${it.sub?`<span class="ac-sub">${esc(it.sub)}</span>`:''}
+    </div>`).join('');
+  pop.classList.add('show');
+}
+function acHide(){acState=null;document.getElementById('ac-pop').classList.remove('show')}
+function applyAc(i){
+  if(!acState)return;
+  const it=acState.items[i]; if(!it)return;
+  const inp=document.getElementById('msg-input');
+  const caret=inp.selectionStart;
+  inp.value=inp.value.slice(0,acState.start)+it.insert+' '+inp.value.slice(caret);
+  const np=acState.start+it.insert.length+1;
+  inp.selectionStart=inp.selectionEnd=np;
+  acHide();inp.focus();autoResize(inp);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Quick switcher (Ctrl/Cmd+K)
+// ══════════════════════════════════════════════════════════════
+let qsItems=[],qsSel=0;
+function openQuickSwitcher(){
+  qsItems=[];
+  for(const g of Object.values(S.guilds)){
+    for(const c of Object.values(S.channels)){
+      if(c.guild_id===g.id&&(c.type===0||c.type===5))
+        qsItems.push({icon:c.type===5?'📢':'#',label:c.name,crumb:g.name,act:()=>{selectGuild(g.id);setTimeout(()=>selectChannel(c.id),300)}});
+    }
+  }
+  for(const dm of S.dmChannels||[]){
+    const r=dm.recipients?.[0];
+    qsItems.push({icon:'@',label:r?.global_name||r?.username||dm.name||'DM',crumb:'Direct Message',act:()=>{viewDMs().then(()=>selectChannel(dm.id))}});
+  }
+  qsAll=qsItems.slice();
+  document.getElementById('qs-bg').classList.add('show');
+  const inp=document.getElementById('qs-input');inp.value='';qsSel=0;qsRender('');
+  setTimeout(()=>inp.focus(),0);
+}
+let qsAll=[];
+function closeQuickSwitcher(){document.getElementById('qs-bg').classList.remove('show')}
+function qsRender(q){
+  q=q.toLowerCase();
+  qsItems=qsAll.filter(it=>it.label.toLowerCase().includes(q)||it.crumb.toLowerCase().includes(q)).slice(0,50);
+  if(qsSel>=qsItems.length)qsSel=0;
+  document.getElementById('qs-list').innerHTML=qsItems.map((it,i)=>`
+    <div class="qs-item ${i===qsSel?'sel':''}" onmousedown="event.preventDefault();qsPick(${i})">
+      <span class="qs-icon">${it.icon}</span><span>${esc(it.label)}</span><span class="qs-crumb">${esc(it.crumb)}</span>
+    </div>`).join('')||'<div style="padding:16px;color:var(--t3)">No matches</div>';
+}
+function qsPick(i){const it=qsItems[i];if(it){closeQuickSwitcher();it.act()}}
+document.getElementById('qs-input').addEventListener('input',function(){qsSel=0;qsRender(this.value)});
+document.getElementById('qs-input').addEventListener('keydown',function(e){
+  if(e.key==='ArrowDown'){e.preventDefault();qsSel=Math.min(qsSel+1,qsItems.length-1);qsRender(this.value)}
+  else if(e.key==='ArrowUp'){e.preventDefault();qsSel=Math.max(qsSel-1,0);qsRender(this.value)}
+  else if(e.key==='Enter'){e.preventDefault();qsPick(qsSel)}
+  else if(e.key==='Escape'){closeQuickSwitcher()}
+});
+
+// ══════════════════════════════════════════════════════════════
+//  Jump to present + new-messages divider
+// ══════════════════════════════════════════════════════════════
+function updateJumpPresent(){
+  const msgs=document.getElementById('msgs');
+  const far=msgs.scrollHeight-msgs.clientHeight-msgs.scrollTop>300;
+  document.getElementById('jump-present').classList.toggle('show',far);
+}
+function jumpToPresent(){
+  const msgs=document.getElementById('msgs');
+  msgs.scrollTop=msgs.scrollHeight;
+  document.getElementById('jump-present').classList.remove('show');
+  document.querySelector('.new-divider')?.remove();
+}
+document.getElementById('msgs').addEventListener('scroll',updateJumpPresent);
+
+// ══════════════════════════════════════════════════════════════
+//  Pinned messages
+// ══════════════════════════════════════════════════════════════
+function togglePins(e){
+  e?.stopPropagation();
+  const pop=document.getElementById('pins-pop');
+  if(pop.classList.contains('show')){pop.classList.remove('show');return}
+  if(!S.currentChannel){toast('Open a channel first');return}
+  positionPop(pop,e?.target,420,300);
+  pop.classList.add('show');
+  loadPins();
+}
+async function loadPins(){
+  const body=document.getElementById('pins-body');
+  body.innerHTML='<div style="padding:16px;color:var(--t3)">Loading…</div>';
+  const pins=await api(`/channels/${S.currentChannel}/pins`);
+  if(!Array.isArray(pins)||!pins.length){body.innerHTML='<div style="padding:16px;color:var(--t3)">No pinned messages in this channel.</div>';return}
+  body.innerHTML=pins.map(m=>`<div class="pin-card" onclick="document.getElementById('pins-pop').classList.remove('show');scrollToMsg('${m.id}')">
+    <div class="pin-card-author">${esc(m.author?.global_name||m.author?.username||'User')} · ${fmtTs(m.timestamp)}</div>
+    <div class="pin-card-content">${md(m.content||'')||'<i>[embed / attachment]</i>'}</div>
+    <div style="margin-top:6px"><button class="sb sb-s sb-sm" onclick="event.stopPropagation();unpinMessage('${m.id}')">Unpin</button></div>
+  </div>`).join('');
+}
+async function pinMessage(id){
+  const r=await fetch(`${API}/channels/${S.currentChannel}/pins/${id}`,{method:'PUT'});
+  toast(r.ok||r.status===204?'📌 Pinned':'❌ Pin failed');
+}
+async function unpinMessage(id){
+  const r=await fetch(`${API}/channels/${S.currentChannel}/pins/${id}`,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('Unpinned');if(document.getElementById('pins-pop').classList.contains('show'))loadPins()}
+  else toast('❌ Unpin failed');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Search
+// ══════════════════════════════════════════════════════════════
+function runHeaderSearch(q){document.getElementById('search-inp').value=q;openSearch();doSearch()}
+function openSearch(){document.getElementById('search-panel').classList.add('show');setTimeout(()=>document.getElementById('search-inp').focus(),0)}
+function closeSearch(){document.getElementById('search-panel').classList.remove('show')}
+async function doSearch(){
+  if(!S.currentGuild){toast('Search works inside a server');return}
+  const q=document.getElementById('search-inp').value.trim();
+  const box=document.getElementById('search-results');
+  if(!q){box.innerHTML='';return}
+  box.innerHTML='<div style="padding:16px;color:var(--t3)">Searching…</div>';
+  const res=await api(`/guilds/${S.currentGuild}/messages/search?content=${encodeURIComponent(q)}`);
+  if(!res||res.error){box.innerHTML=`<div style="padding:16px;color:var(--red)">${esc(res?.error||'Search failed')}</div>`;return}
+  const flat=(res.messages||[]).map(g=>Array.isArray(g)?g[0]:g).filter(Boolean);
+  if(!flat.length){box.innerHTML='<div style="padding:16px;color:var(--t3)">No results</div>';return}
+  box.innerHTML=`<div style="padding:4px 8px 8px;color:var(--t3);font-size:12px">${res.total_results||flat.length} results</div>`+flat.map(m=>{
+    const ch=S.channels[m.channel_id];
+    return `<div class="sr-item" onclick="jumpToSearchResult('${m.channel_id}','${m.id}')">
+      <div class="sr-meta">#${esc(ch?.name||m.channel_id)} · ${esc(m.author?.global_name||m.author?.username||'User')} · ${fmtTs(m.timestamp)}</div>
+      <div class="sr-content">${md(m.content||'')||'<i>[embed / attachment]</i>'}</div>
+    </div>`;
+  }).join('');
+}
+async function jumpToSearchResult(cid,mid){
+  if(cid!==S.currentChannel)await selectChannel(cid);
+  setTimeout(()=>{const el=document.getElementById('msg-'+mid);if(el){scrollToMsg(mid);el.style.transition='background .3s';el.style.background='rgba(88,101,242,.25)';setTimeout(()=>el.style.background='',1500)}else toast('Message not in loaded history')},400);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Channel right-click menu
+// ══════════════════════════════════════════════════════════════
+document.getElementById('channel-list').addEventListener('contextmenu',e=>{
+  const row=e.target.closest('.ch-row');if(!row)return;
+  const cid=row.getAttribute('data-id');if(!cid||!S.currentGuild)return;
+  e.preventDefault();
+  const c=S.channels[cid]||{};
+  const items=[
+    {label:'📄 Copy Channel ID',fn:()=>{navigator.clipboard.writeText(cid);toast('Copied ID')}},
+    {label:'🔗 Copy Link',fn:()=>{navigator.clipboard.writeText(`https://discord.com/channels/${S.currentGuild}/${cid}`);toast('Copied link')}},
+    ...((c.type===0||c.type===2)?[{label:'➕ Create Invite',fn:()=>createInvite(cid)}]:[]),
+    {label:'✔ Mark As Read',fn:()=>{S.unread.delete(cid);row.classList.remove('unread')}},
+    {sep:true},
+    {label:'✏ Edit Channel',fn:()=>{S.settingsGuild=S.currentGuild;openSettings();switchSTab('s-channels',document.querySelector('.sn-item[data-tab="s-channels"]'));setTimeout(()=>editCh(cid),200)}},
+    {label:'🗑 Delete Channel',danger:true,fn:()=>deleteCh(cid,c.name||cid)},
+  ];
+  const el=document.getElementById('ctx');
+  el.innerHTML=items.map((it,i)=>it.sep?'<div class="ctx-sep"></div>':`<div class="ctx-item${it.danger?' danger':''}" onclick="ctxItems[${i}].fn();closeCtx()">${it.label}</div>`).join('');
+  window.ctxItems=items;
+  el.style.left=Math.min(e.clientX,innerWidth-210)+'px';
+  el.style.top=Math.min(e.clientY,innerHeight-260)+'px';
+  el.classList.add('show');
+});
+async function createInvite(cid){
+  const inv=await api(`/channels/${cid}/invites`,'POST',{max_age:604800,max_uses:0,unique:true});
+  if(inv?.code){
+    const url='https://discord.gg/'+inv.code;
+    navigator.clipboard.writeText(url).catch(()=>{});
+    toast('🔗 Invite copied: '+url);
+  } else toast('❌ '+(inv?.error||'Could not create invite'));
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Settings: Emojis / Invites / Audit Log
+// ══════════════════════════════════════════════════════════════
+async function loadEmojis(){
+  const data=await api(`/guilds/${S.settingsGuild}/emojis`);
+  const list=Array.isArray(data)?data:[];
+  S.emojis[S.settingsGuild]=list;
+  document.getElementById('emojis-list').innerHTML=list.map(em=>`<div class="scard">
+    <img src="https://cdn.discordapp.com/emojis/${em.id}.${em.animated?'gif':'webp'}?size=44" style="width:32px;height:32px;object-fit:contain">
+    <div class="scard-info"><div class="scard-name">:${esc(em.name)}:</div><div class="scard-sub">${em.animated?'Animated · ':''}${em.id}</div></div>
+    <div class="scard-actions"><button class="sb sb-s sb-sm" onclick="renameEmoji('${em.id}','${esc(em.name)}')">Rename</button><button class="sb sb-d sb-sm" onclick="deleteEmoji('${em.id}','${esc(em.name)}')">Del</button></div>
+  </div>`).join('')||'<div style="color:var(--t3);padding:16px">No custom emojis</div>';
+}
+document.getElementById('emoji-upload').onchange=function(){
+  const f=this.files[0];this.value='';if(!f)return;
+  if(f.size>256*1024){toast('❌ Emoji must be under 256 KB');return}
+  const name=prompt('Emoji name (letters, numbers, underscore):',f.name.replace(/\.[^.]+$/,'').replace(/[^\w]/g,'_').slice(0,32));
+  if(!name)return;
+  const rd=new FileReader();
+  rd.onload=async e=>{
+    const r=await api(`/guilds/${S.settingsGuild}/emojis`,'POST',{name,image:e.target.result});
+    if(r?.id){toast('✅ Emoji added');loadEmojis()}else toast('❌ '+(r?.error||'Upload failed'));
+  };
+  rd.readAsDataURL(f);
+};
+async function renameEmoji(id,cur){
+  const name=prompt('New name:',cur);if(!name||name===cur)return;
+  const r=await api(`/guilds/${S.settingsGuild}/emojis/${id}`,'PATCH',{name});
+  if(r?.id){toast('✅ Renamed');loadEmojis()}else toast('❌ Failed');
+}
+async function deleteEmoji(id,name){
+  if(!confirm(`Delete :${name}:?`))return;
+  const r=await fetch(`${API}/guilds/${S.settingsGuild}/emojis/${id}`,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('✅ Deleted');loadEmojis()}else toast('❌ Failed');
+}
+async function loadInvites(){
+  const data=await api(`/guilds/${S.settingsGuild}/invites`);
+  const list=Array.isArray(data)?data:[];
+  document.getElementById('invites-list').innerHTML=list.map(iv=>`<div class="scard">
+    <span style="font-size:18px">🔗</span>
+    <div class="scard-info"><div class="scard-name">discord.gg/${esc(iv.code)}</div>
+    <div class="scard-sub">#${esc(iv.channel?.name||'?')} · by ${esc(iv.inviter?.username||'?')} · uses ${iv.uses||0}${iv.max_uses?'/'+iv.max_uses:''}${iv.expires_at?' · expires '+new Date(iv.expires_at).toLocaleDateString():''}</div></div>
+    <div class="scard-actions"><button class="sb sb-s sb-sm" onclick="navigator.clipboard.writeText('https://discord.gg/${esc(iv.code)}');toast('Copied')">Copy</button><button class="sb sb-d sb-sm" onclick="revokeInvite('${esc(iv.code)}')">Revoke</button></div>
+  </div>`).join('')||'<div style="color:var(--t3);padding:16px">No active invites</div>';
+}
+async function revokeInvite(code){
+  if(!confirm('Revoke invite '+code+'?'))return;
+  const r=await fetch(`${API}/invites/${code}`,{method:'DELETE'});
+  if(r.ok||r.status===204){toast('✅ Revoked');loadInvites()}else toast('❌ Failed');
+}
+const AUDIT_ACTIONS={1:'Server updated',10:'Channel created',11:'Channel updated',12:'Channel deleted',13:'Channel perms updated',14:'Channel perms updated',15:'Channel perms removed',20:'Member kicked',21:'Member prune',22:'Member banned',23:'Member unbanned',24:'Member updated',25:'Member roles updated',26:'Member moved',27:'Member disconnected',28:'Bot added',30:'Role created',31:'Role updated',32:'Role deleted',40:'Invite created',41:'Invite updated',42:'Invite deleted',50:'Webhook created',51:'Webhook updated',52:'Webhook deleted',60:'Emoji created',61:'Emoji updated',62:'Emoji deleted',72:'Messages deleted',73:'Messages bulk-deleted',74:'Message pinned',75:'Message unpinned',80:'Integration created',81:'Integration updated',82:'Integration deleted',83:'Stage started',84:'Stage updated',85:'Stage ended',90:'Sticker created',100:'Event created',110:'Thread created',111:'Thread updated',112:'Thread deleted',121:'App command perms updated',140:'AutoMod rule created',143:'AutoMod blocked message'};
+async function loadAudit(){
+  const box=document.getElementById('audit-list');
+  box.innerHTML='<div style="color:var(--t3);padding:16px">Loading…</div>';
+  const data=await api(`/guilds/${S.settingsGuild}/audit-logs?limit=75`);
+  if(!data||data.error){box.innerHTML=`<div style="color:var(--red);padding:16px">${esc(data?.error||'Could not load audit log')}</div>`;return}
+  const users={};for(const u of data.users||[])users[u.id]=u;
+  const entries=data.audit_log_entries||[];
+  if(!entries.length){box.innerHTML='<div style="color:var(--t3);padding:16px">No audit log entries</div>';return}
+  box.innerHTML=entries.map(en=>{
+    const who=users[en.user_id];
+    const when=new Date(Number(BigInt(en.id)>>22n)+1420070400000);
+    return `<div class="scard"><div class="scard-info"><div class="scard-name">${esc(AUDIT_ACTIONS[en.action_type]||('Action '+en.action_type))}</div>
+      <div class="scard-sub">${esc(who?.global_name||who?.username||en.user_id||'Unknown')}${en.reason?' — '+esc(en.reason):''} · ${when.toLocaleString()}</div></div></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  Voice channel members
+// ══════════════════════════════════════════════════════════════
+function ingestVoiceStates(gid,states){
+  S.voice[gid]={};
+  for(const vs of states||[]){if(vs.channel_id){(S.voice[gid][vs.channel_id]=S.voice[gid][vs.channel_id]||[]).push(vs.user_id)}}
+}
+function applyVoiceState(vs){
+  const gid=vs.guild_id;if(!gid)return;
+  S.voice[gid]=S.voice[gid]||{};
+  for(const cid in S.voice[gid])S.voice[gid][cid]=S.voice[gid][cid].filter(u=>u!==vs.user_id);
+  if(vs.channel_id)(S.voice[gid][vs.channel_id]=S.voice[gid][vs.channel_id]||[]).push(vs.user_id);
+  if(S.currentGuild===gid)renderSidebar(gid);
+}
+function voiceMembersHtml(gid,cid){
+  const users=(S.voice[gid]?.[cid])||[];
+  if(!users.length)return'';
+  return `<div class="ch-voice-members">`+users.map(uid=>{
+    const m=S.members[gid]?.[uid];const u=m?.user||{};const url=avUrl(u,20);
+    return `<div class="ch-vm">${url?`<img class="ch-vm-av" src="${url}">`:`<span class="ch-vm-av"></span>`}<span>${esc(m?.nick||u.global_name||u.username||uid)}</span></div>`;
+  }).join('')+`</div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
 //  Keyboard shortcuts
-// ──────────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════
 document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){
+    e.preventDefault();
+    document.getElementById('qs-bg').classList.contains('show')?closeQuickSwitcher():openQuickSwitcher();
+    return;
+  }
+  if(acState&&['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key)){
+    if(e.key==='Escape'){acHide();return}
+    e.preventDefault();
+    if(e.key==='ArrowDown')acState.sel=Math.min(acState.sel+1,acState.items.length-1);
+    else if(e.key==='ArrowUp')acState.sel=Math.max(acState.sel-1,0);
+    else {applyAc(acState.sel);return}
+    renderAc();
+    return;
+  }
   if(e.key==='Escape'){
-    if(document.getElementById('modal-bg').classList.contains('show'))closeModal();
+    if(document.getElementById('qs-bg').classList.contains('show'))closeQuickSwitcher();
+    else if(document.getElementById('emoji-pop').classList.contains('show'))document.getElementById('emoji-pop').classList.remove('show');
+    else if(document.getElementById('pins-pop').classList.contains('show'))document.getElementById('pins-pop').classList.remove('show');
+    else if(document.getElementById('search-panel').classList.contains('show'))closeSearch();
+    else if(document.getElementById('modal-bg').classList.contains('show'))closeModal();
     else if(document.getElementById('usettings').classList.contains('show'))closeUserSettings();
     else if(document.getElementById('settings').classList.contains('show'))closeSettings();
     else if(document.getElementById('ctx').classList.contains('show'))closeCtx();
@@ -1799,7 +2560,7 @@ document.addEventListener('keydown',e=>{
 // ──────────────────────────────────────────────────────────────
 //  Start
 // ──────────────────────────────────────────────────────────────
-gw.connect();
+loadClient();
 </script>
 </body>
 </html>

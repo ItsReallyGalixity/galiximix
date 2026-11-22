@@ -12,7 +12,7 @@ import sys
 from typing import Literal, Optional
 
 # Developer user ID - only this user can use resync commands
-DEVELOPER_IDS = {1482252830407528502, 1511833091717464176}
+DEVELOPER_IDS = {982903360946577428}
 
 
 def is_developer():

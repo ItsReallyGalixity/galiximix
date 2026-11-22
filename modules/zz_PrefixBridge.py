@@ -28,9 +28,7 @@ class _ContextResponse:
 
     async def send_modal(self, *args, **kwargs):
         self._done = True
-        return await self.ctx.send(
-            "❌ This action opens a Discord modal and must be used with the slash command or panel button."
-        )
+        return await self.ctx.send("❌ This action opens a Discord modal and must be used with the slash command or panel button.", delete_after=10)
 
 
 class _ContextFollowup:
@@ -159,7 +157,7 @@ def _make_prefix_callback(slash_command):
                 for param in inspect.signature(slash_command.callback).parameters.values()
                 if param.name not in {"self", "ctx", "interaction"}
             ])
-            await ctx.send(f"❌ {exc}\nUsage: `{usage}`")
+            await ctx.send(f"❌ {exc}\nUsage: `{usage}`", delete_after=10)
             return
 
         callback = slash_command.callback

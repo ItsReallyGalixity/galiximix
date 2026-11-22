@@ -97,8 +97,17 @@ def _install_owner_permission_override() -> None:
 
 _install_owner_permission_override()
 
-# Load Environment
-load_dotenv()
+# Load Environment — prefer the systemd-decrypted credential (private tmpfs,
+# never written to disk); fall back to a local .env for manual/dev runs.
+def _load_secrets_env():
+    _cd = os.getenv('CREDENTIALS_DIRECTORY')
+    if _cd:
+        _c = Path(_cd) / 'galiximix-env'
+        if _c.is_file():
+            load_dotenv(_c, override=False)
+            return
+    load_dotenv(override=False)
+_load_secrets_env()
 TOKEN = os.getenv("DISCORD_TOKEN")
 DEFAULT_PREFIX = os.getenv("PREFIX", "!")
 
@@ -134,6 +143,72 @@ class Galiximix(commands.Bot):
         print(f"Serving {len(self.guilds)} guilds.")
         loaded_cogs = ", ".join(sorted(self.cogs)) or "none"
         print(f"Loaded cogs ({len(self.cogs)}): {loaded_cogs}")
+
+    async def on_command_error(self, ctx, error):
+        # No cog had a bare `@commands.has_permissions(...)`/argument-parsing
+        # failure handled anywhere before this — those errors were either
+        # silently swallowed or dumped raw to console. Centralizing it here
+        # means every cog gets a real, auto-cleaning reply for the common
+        # cases without needing its own try/except. Self-written business
+        # logic errors inside command bodies (`return await ctx.send("❌...")`)
+        # are untouched by this — those are handled per-cog.
+        error = getattr(error, "original", error)
+
+        if isinstance(error, commands.CommandNotFound):
+            return  # not every prefix-looking message is meant as a command
+        if isinstance(error, commands.MissingPermissions):
+            msg = f"❌ You need `{', '.join(error.missing_permissions)}` permission for that."
+        elif isinstance(error, commands.BotMissingPermissions):
+            msg = f"❌ I need `{', '.join(error.missing_permissions)}` permission to do that."
+        elif isinstance(error, commands.MissingRequiredArgument):
+            msg = f"❌ Missing argument: `{error.param.name}`."
+        elif isinstance(error, commands.BadArgument):
+            msg = f"❌ {error}"
+        elif isinstance(error, commands.CommandOnCooldown):
+            msg = f"⏳ That's on cooldown — try again in {error.retry_after:.1f}s."
+        elif isinstance(error, commands.NoPrivateMessage):
+            msg = "❌ That command only works in a server."
+        elif isinstance(error, commands.DisabledCommand):
+            msg = "❌ That command is currently disabled."
+        elif isinstance(error, commands.CheckFailure):
+            msg = "❌ You can't use that command here."
+        else:
+            print(f"Unhandled command error in {ctx.command}: {error!r}", file=sys.stderr)
+            traceback.print_exception(type(error), error, error.__traceback__)
+            msg = "❌ Something went wrong running that command."
+
+        try:
+            await ctx.send(msg, delete_after=10)
+        except disnake.HTTPException:
+            pass
+
+    async def on_slash_command_error(self, inter: disnake.ApplicationCommandInteraction, error):
+        # Slash commands raise through a separate event from prefix commands
+        # in disnake — same idea, mirrored for interactions.
+        error = getattr(error, "original", error)
+
+        if isinstance(error, commands.MissingPermissions):
+            msg = f"❌ You need `{', '.join(error.missing_permissions)}` permission for that."
+        elif isinstance(error, commands.BotMissingPermissions):
+            msg = f"❌ I need `{', '.join(error.missing_permissions)}` permission to do that."
+        elif isinstance(error, commands.CommandOnCooldown):
+            msg = f"⏳ That's on cooldown — try again in {error.retry_after:.1f}s."
+        elif isinstance(error, commands.NoPrivateMessage):
+            msg = "❌ That command only works in a server."
+        elif isinstance(error, commands.CheckFailure):
+            msg = "❌ You can't use that command here."
+        else:
+            print(f"Unhandled slash command error in {inter.application_command}: {error!r}", file=sys.stderr)
+            traceback.print_exception(type(error), error, error.__traceback__)
+            msg = "❌ Something went wrong running that command."
+
+        try:
+            if inter.response.is_done():
+                await inter.followup.send(msg, ephemeral=True, delete_after=10)
+            else:
+                await inter.response.send_message(msg, ephemeral=True, delete_after=10)
+        except disnake.HTTPException:
+            pass
 
 bot = Galiximix()
 LOADED_EXTENSIONS = []

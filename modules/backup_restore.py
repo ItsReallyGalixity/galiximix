@@ -24,6 +24,51 @@ from utils.permissions import is_bot_owner
 logger = logging.getLogger("galix.backup")
 
 
+def _automod_trigger_to_dict(tm) -> Dict[str, Any]:
+    if tm is None:
+        return {}
+    out = {}
+    for k in ("keyword_filter", "regex_patterns", "allow_list", "presets",
+              "mention_total_limit", "mention_raid_protection_enabled"):
+        v = getattr(tm, k, None)
+        if v is None:
+            continue
+        if k == "presets":
+            out[k] = [getattr(p, "value", p) for p in v]
+        else:
+            out[k] = list(v) if isinstance(v, (list, tuple, set)) else v
+    return out
+
+
+def _automod_action_to_dict(a) -> Dict[str, Any]:
+    try:
+        atype = getattr(getattr(a, "type", None), "value", 1)
+        md = getattr(a, "metadata", None)
+        return {
+            "type": atype,
+            "channel_name": getattr(getattr(md, "channel", None), "name", None) if md else None,
+            "duration_seconds": int(getattr(md, "duration_seconds", 0) or 0) if md else 0,
+            "custom_message": getattr(md, "custom_message", None) if md else None,
+        }
+    except Exception:
+        return {"type": 1}
+
+
+def _safe_upload_name(raw: str) -> str:
+    """Reduce a Discord attachment filename to a harmless basename.
+
+    ``attachment.filename`` is chosen by the uploader and is not sanitised by
+    the library. Without this, ``Path(tmpdir) / attachment.filename`` with a
+    name like ``../../../etc/cron.d/x`` would let a guild admin make the
+    (root) bot write anywhere on the host.
+    """
+    base = os.path.basename(str(raw or "")).replace("\x00", "")
+    base = re.sub(r"[^A-Za-z0-9._-]", "_", base).lstrip(".")
+    if not base or base in {".", ".."}:
+        base = "upload.bin"
+    return base[:128]
+
+
 # --------------------------------------------------------------------------- #
 #                            Configuration                                   #
 # --------------------------------------------------------------------------- #
@@ -1125,22 +1170,28 @@ class BackupRestore(commands.Cog):
 
     @staticmethod
     def _serialize_permission_overwrites(channel: Any) -> List[Dict[str, Any]]:
-        """Serialize role-based channel overwrites using backup-local role IDs."""
+        """Serialize channel/category permission overwrites (role AND member
+        targets) using backup-local IDs."""
         overwrites = []
         for target, overwrite in getattr(channel, "overwrites", {}).items():
-            if not isinstance(target, disnake.Role):
-                continue
             allow, deny = overwrite.pair()
-            overwrites.append(
-                {
+            if isinstance(target, disnake.Role):
+                overwrites.append({
                     "target_type": "role",
                     "target_id": str(target.id),
                     "target_name": target.name,
                     "is_default": target.is_default(),
                     "allow": allow.value,
                     "deny": deny.value,
-                }
-            )
+                })
+            elif isinstance(target, (disnake.Member, disnake.User)):
+                overwrites.append({
+                    "target_type": "member",
+                    "target_id": str(target.id),
+                    "target_name": getattr(target, "name", ""),
+                    "allow": allow.value,
+                    "deny": deny.value,
+                })
         return overwrites
 
     @staticmethod
@@ -1150,17 +1201,22 @@ class BackupRestore(commands.Cog):
         role_map: Dict[str, disnake.Role],
         role_name_map: Dict[str, disnake.Role],
     ) -> Dict[disnake.Role, disnake.PermissionOverwrite]:
-        """Convert serialized role overwrites back into disnake overwrites."""
-        overwrites: Dict[disnake.Role, disnake.PermissionOverwrite] = {}
+        """Convert serialized overwrites back into disnake overwrites.
+        Role targets are remapped old->new; member targets are resolved live
+        (a member who has since left the guild is simply skipped)."""
+        overwrites: Dict[Any, disnake.PermissionOverwrite] = {}
         for item in overwrites_data or []:
-            if item.get("target_type") != "role":
-                continue
-
-            target = guild.default_role if item.get("is_default") else None
-            if target is None:
-                target = role_map.get(str(item.get("target_id")))
-            if target is None and item.get("target_name"):
-                target = role_name_map.get(str(item.get("target_name")))
+            ttype = item.get("target_type", "role")
+            target = None
+            if ttype == "member":
+                mid = str(item.get("target_id") or "")
+                target = guild.get_member(int(mid)) if mid.isdigit() else None
+            else:
+                target = guild.default_role if item.get("is_default") else None
+                if target is None:
+                    target = role_map.get(str(item.get("target_id")))
+                if target is None and item.get("target_name"):
+                    target = role_name_map.get(str(item.get("target_name")))
             if target is None:
                 continue
 
@@ -1270,16 +1326,33 @@ class BackupRestore(commands.Cog):
                     }
                 )
 
+        def _enum_val(v):
+            return getattr(v, "value", v)
+
         guild_profile = {
             "name": getattr(guild_obj, "name", None),
             "description": getattr(guild_obj, "description", None),
             "default_role_permissions": getattr(getattr(guild_obj, "default_role", None), "permissions", disnake.Permissions.none()).value,
+            # Server-wide settings (only meaningful on a live guild; templates
+            # won't have most of these and that's fine — they stay None).
+            "verification_level": _enum_val(getattr(guild_obj, "verification_level", None)),
+            "explicit_content_filter": _enum_val(getattr(guild_obj, "explicit_content_filter", None)),
+            "default_notifications": _enum_val(getattr(guild_obj, "default_notifications", None)),
+            "afk_timeout": getattr(guild_obj, "afk_timeout", None),
+            "afk_channel_name": getattr(getattr(guild_obj, "afk_channel", None), "name", None),
+            "system_channel_name": getattr(getattr(guild_obj, "system_channel", None), "name", None),
+            "system_channel_flags": getattr(getattr(guild_obj, "system_channel_flags", None), "value", None),
+            "rules_channel_name": getattr(getattr(guild_obj, "rules_channel", None), "name", None),
+            "public_updates_channel_name": getattr(getattr(guild_obj, "public_updates_channel", None), "name", None),
+            "premium_progress_bar_enabled": getattr(guild_obj, "premium_progress_bar_enabled", None),
+            "preferred_locale": str(getattr(guild_obj, "preferred_locale", "") or "") or None,
         }
         if include_icon_field:
             guild_profile["icon_b64"] = icon_b64
             guild_profile["banner_b64"] = banner_b64
 
         return {
+            "schema": 2,
             "captured_at": datetime.utcnow().isoformat() + "Z",
             "guild_profile": guild_profile,
             "roles": roles,
@@ -1303,7 +1376,186 @@ class BackupRestore(commands.Cog):
             except Exception as e:
                 logger.warning("Failed to read guild banner for backup %s: %s", guild.id, e)
 
-        return self._serialize_guild_like_structure(guild, icon_b64=icon_b64, banner_b64=banner_b64)
+        structure = self._serialize_guild_like_structure(guild, icon_b64=icon_b64, banner_b64=banner_b64)
+        try:
+            structure["extras"] = await self._snapshot_full_extras(guild)
+        except Exception as e:
+            logger.warning("Full-extras capture failed for guild %s: %s", guild.id, e)
+            structure["extras"] = {}
+        return structure
+
+    # Cap per-asset base64 payloads so one huge emoji/sticker can't bloat a backup.
+    _MAX_ASSET_BYTES = 1024 * 1024      # 1 MB per emoji/sticker/sound
+    _MAX_MEMBERS_CAPTURED = 20000
+
+    async def _snapshot_full_extras(self, guild: disnake.Guild) -> Dict[str, Any]:
+        """Everything beyond roles/channels that a bot CAN read and later
+        recreate: member->role assignments, emojis, stickers, soundboard
+        sounds, AutoMod rules, scheduled events, webhooks, active invites.
+        Every section is independent — a failure in one never aborts the rest,
+        and never aborts the backup."""
+        import io as _io
+        extras: Dict[str, Any] = {}
+
+        async def _read_asset(asset) -> Optional[str]:
+            try:
+                data = await asset.read()
+                if not data or len(data) > self._MAX_ASSET_BYTES:
+                    return None
+                return base64.b64encode(data).decode("ascii")
+            except Exception:
+                return None
+
+        # --- member -> role assignments (skips @everyone / managed / bot-uncontrollable) ---
+        try:
+            members = guild.members
+            if len(members) < 5 and guild.member_count and guild.member_count > 5:
+                members = [m async for m in guild.fetch_members(limit=self._MAX_MEMBERS_CAPTURED)]
+            mrows = []
+            for m in members[: self._MAX_MEMBERS_CAPTURED]:
+                rids = [str(r.id) for r in m.roles if not r.is_default() and not r.managed]
+                if rids or (m.nick):
+                    mrows.append({"id": str(m.id), "roles": rids, "nick": m.nick})
+            extras["members"] = mrows
+        except Exception as e:
+            logger.warning("member/role capture failed for %s: %s", guild.id, e)
+
+        # --- custom emojis ---
+        try:
+            emojis = []
+            for em in getattr(guild, "emojis", []):
+                b64 = await _read_asset(em)
+                if b64 is None:
+                    continue
+                emojis.append({
+                    "name": em.name,
+                    "animated": bool(em.animated),
+                    "roles": [str(r.id) for r in getattr(em, "roles", [])],
+                    "image_b64": b64,
+                })
+            extras["emojis"] = emojis
+        except Exception as e:
+            logger.warning("emoji capture failed for %s: %s", guild.id, e)
+
+        # --- stickers ---
+        try:
+            stickers = []
+            for st in getattr(guild, "stickers", []):
+                b64 = await _read_asset(st)
+                if b64 is None:
+                    continue
+                stickers.append({
+                    "name": st.name,
+                    "description": getattr(st, "description", "") or "",
+                    "emoji": getattr(st, "emoji", "") or "",
+                    "format_type": getattr(getattr(st, "format", None), "value", 1),
+                    "image_b64": b64,
+                })
+            extras["stickers"] = stickers
+        except Exception as e:
+            logger.warning("sticker capture failed for %s: %s", guild.id, e)
+
+        # --- soundboard sounds (raw REST — disnake support varies) ---
+        try:
+            route = disnake.http.Route("GET", "/guilds/{guild_id}/soundboard-sounds", guild_id=guild.id)
+            payload = await self.bot.http.request(route)
+            items = payload.get("items", payload) if isinstance(payload, dict) else payload
+            sounds = []
+            async with aiohttp.ClientSession() as _sess:
+                for s in (items or []):
+                    sid = s.get("sound_id") or s.get("id")
+                    if not sid:
+                        continue
+                    try:
+                        async with _sess.get(f"https://cdn.discordapp.com/soundboard-sounds/{sid}",
+                                             timeout=aiohttp.ClientTimeout(total=15)) as raw:
+                            blob = await raw.read()
+                        if not blob or len(blob) > self._MAX_ASSET_BYTES:
+                            continue
+                        sounds.append({
+                            "name": s.get("name", "sound"),
+                            "volume": s.get("volume", 1.0),
+                            "emoji_name": s.get("emoji_name"),
+                            "emoji_id": s.get("emoji_id"),
+                            "sound_b64": base64.b64encode(blob).decode("ascii"),
+                        })
+                    except Exception:
+                        continue
+            extras["soundboard"] = sounds
+        except Exception as e:
+            logger.info("soundboard capture skipped for %s: %s", guild.id, e)
+
+        # --- AutoMod rules ---
+        try:
+            rules = await guild.fetch_automod_rules()
+            arows = []
+            for ru in rules:
+                arows.append({
+                    "name": ru.name,
+                    "event_type": getattr(getattr(ru, "event_type", None), "value", 1),
+                    "trigger_type": getattr(getattr(ru, "trigger_type", None), "value", None),
+                    "trigger_metadata": _automod_trigger_to_dict(getattr(ru, "trigger_metadata", None)),
+                    "actions": [_automod_action_to_dict(a) for a in getattr(ru, "actions", [])],
+                    "enabled": bool(getattr(ru, "enabled", True)),
+                    "exempt_role_ids": [str(r.id) for r in getattr(ru, "exempt_roles", [])],
+                    "exempt_channel_names": [c.name for c in getattr(ru, "exempt_channels", []) if c],
+                })
+            extras["automod"] = arows
+        except Exception as e:
+            logger.info("automod capture skipped for %s: %s", guild.id, e)
+
+        # --- scheduled events ---
+        try:
+            evs = []
+            for ev in getattr(guild, "scheduled_events", []):
+                evs.append({
+                    "name": ev.name,
+                    "description": getattr(ev, "description", "") or "",
+                    "start_time": ev.scheduled_start_time.isoformat() if getattr(ev, "scheduled_start_time", None) else None,
+                    "end_time": ev.scheduled_end_time.isoformat() if getattr(ev, "scheduled_end_time", None) else None,
+                    "privacy_level": getattr(getattr(ev, "privacy_level", None), "value", 2),
+                    "entity_type": getattr(getattr(ev, "entity_type", None), "value", None),
+                    "channel_name": getattr(getattr(ev, "channel", None), "name", None),
+                    "location": (getattr(ev, "entity_metadata", None) or {}).get("location")
+                        if isinstance(getattr(ev, "entity_metadata", None), dict)
+                        else getattr(getattr(ev, "entity_metadata", None), "location", None),
+                })
+            extras["scheduled_events"] = evs
+        except Exception as e:
+            logger.info("scheduled-event capture skipped for %s: %s", guild.id, e)
+
+        # --- webhooks (note: recreating yields NEW urls/tokens) ---
+        try:
+            whs = []
+            for wh in await guild.webhooks():
+                if getattr(getattr(wh, "type", None), "name", "") == "application":
+                    continue
+                whs.append({
+                    "name": wh.name or "webhook",
+                    "channel_name": getattr(getattr(wh, "channel", None), "name", None),
+                    "avatar_b64": await _read_asset(wh.avatar) if getattr(wh, "avatar", None) else None,
+                })
+            extras["webhooks"] = whs
+        except Exception as e:
+            logger.info("webhook capture skipped for %s: %s", guild.id, e)
+
+        # --- active invites (reference only; codes can't be forced on restore) ---
+        try:
+            invs = []
+            for inv in await guild.invites():
+                invs.append({
+                    "code": inv.code,
+                    "channel_name": getattr(getattr(inv, "channel", None), "name", None),
+                    "max_age": getattr(inv, "max_age", 0),
+                    "max_uses": getattr(inv, "max_uses", 0),
+                    "temporary": bool(getattr(inv, "temporary", False)),
+                    "uses": getattr(inv, "uses", 0),
+                })
+            extras["invites"] = invs
+        except Exception as e:
+            logger.info("invite capture skipped for %s: %s", guild.id, e)
+
+        return extras
 
     def _structure_from_template(self, template: disnake.Template) -> Dict[str, Any]:
         """Convert a disnake template snapshot into restore structure format."""
@@ -1418,18 +1670,25 @@ class BackupRestore(commands.Cog):
         """
         raw = raw.strip()
 
-        # Already a plain code or a disnake.new URL — disnake.py handles both natively
-        if not any(host in raw for host in ("discordtemplates.me", "xenon.bot")):
+        # Only two third-party template hosts are ever fetched server-side, and
+        # ONLY over https to their exact apex/www hostnames. Anything else is
+        # returned untouched (disnake.py validates plain codes / disnake.new
+        # URLs itself). This prevents a crafted string that merely *contains*
+        # "xenon.bot" / "discordtemplates.me" from turning this into a
+        # server-side request forgery probe against localhost / the LAN.
+        _ALLOWED_TEMPLATE_HOSTS = {
+            "discordtemplates.me", "www.discordtemplates.me",
+            "xenon.bot", "www.xenon.bot",
+        }
+        from urllib.parse import urlparse
+
+        candidate = raw if raw.startswith(("http://", "https://")) else f"https://{raw}"
+        parsed = urlparse(candidate)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() not in _ALLOWED_TEMPLATE_HOSTS:
+            # Not a fetchable third-party template URL — hand it back as-is.
             return raw
 
-        # Determine the canonical page URL
-        if "discordtemplates.me" in raw:
-            page_url = raw if raw.startswith("http") else f"https://{raw}"
-        elif "xenon.bot" in raw:
-            # xenon.bot URLs look like https://xenon.bot/templates/<id>
-            page_url = raw if raw.startswith("http") else f"https://{raw}"
-        else:
-            page_url = raw
+        page_url = f"https://{parsed.hostname.lower()}{parsed.path or ''}"
 
         try:
             headers = {"User-Agent": "Mozilla/5.0 (compatible; GalixBot/1.0)"}
@@ -1514,8 +1773,20 @@ class BackupRestore(commands.Cog):
         guild: disnake.Guild,
         structure: Dict[str, Any],
         keep_channel_id: Optional[int] = None,
+        heal: bool = False,
     ) -> Dict[str, int]:
-        """Best-effort structural restore for channels/categories/roles."""
+        """Restore channels/categories/roles from a backup.
+
+        heal=False (default — used by the manual `!backup restore` command):
+                    "mirror". Wipe every channel and non-managed role, then
+                    rebuild an exact copy of the backup.
+        heal=True  (used by AntiNuke auto-recovery): additive "healing".
+                    Nothing is deleted. Anything from the backup that is
+                    missing (matched by name) is recreated; anything that
+                    already exists is left exactly as it is — so after a
+                    partial nuke it just fills the gaps and never touches the
+                    channels/roles the attacker didn't get to.
+        """
         stats = {
             "channels_deleted": 0,
             "channels_created": 0,
@@ -1531,6 +1802,15 @@ class BackupRestore(commands.Cog):
             "guild_profile_updated": 0,
             "aborted": 0,
             "role_blockers": [],
+            # schema>=2 extras (all fail-soft; 0 when the section was absent)
+            "settings_restored": 0,
+            "emojis_restored": 0, "emojis_failed": 0,
+            "stickers_restored": 0, "stickers_failed": 0,
+            "sounds_restored": 0,
+            "automod_restored": 0,
+            "events_restored": 0,
+            "webhooks_restored": 0,
+            "member_roles_restored": 0, "member_roles_failed": 0,
         }
         me = guild.me or guild.get_member(self.bot.user.id)
         if not me:
@@ -1544,7 +1824,9 @@ class BackupRestore(commands.Cog):
             logger.warning("Aborting structure restore for guild %s: bot lacks Manage Roles", guild.id)
             return stats
 
-        if me.guild_permissions.manage_roles:
+        # Roles at/above the bot only block a *mirror* rebuild (which must
+        # delete them). Healing never deletes, so it just works around them.
+        if not heal and me.guild_permissions.manage_roles:
             blockers = [
                 role for role in guild.roles
                 if not role.is_default()
@@ -1556,10 +1838,8 @@ class BackupRestore(commands.Cog):
                 stats["roles_skipped"] = len(blockers)
                 stats["role_blockers"] = [role.name for role in blockers[:10]]
                 logger.warning(
-                    "Aborting structure restore for guild %s: %d roles are at/above bot top role: %s",
-                    guild.id,
-                    len(blockers),
-                    ", ".join(stats["role_blockers"]),
+                    "Aborting mirror restore for guild %s: %d roles are at/above bot top role: %s",
+                    guild.id, len(blockers), ", ".join(stats["role_blockers"]),
                 )
                 return stats
 
@@ -1598,7 +1878,8 @@ class BackupRestore(commands.Cog):
         role_map: Dict[str, disnake.Role] = {}
         role_name_map: Dict[str, disnake.Role] = {}
 
-        if me.guild_permissions.manage_channels:
+        if me.guild_permissions.manage_channels and not heal:
+            # mirror mode only — wipe everything so we can rebuild an exact copy
             existing_channels = sorted(
                 list(guild.channels),
                 key=lambda c: isinstance(c, disnake.CategoryChannel),
@@ -1623,30 +1904,42 @@ class BackupRestore(commands.Cog):
                 except Exception as e:
                     logger.warning("Failed to restore @everyone permissions for %s: %s", guild.id, e)
 
-            for role in sorted(guild.roles, key=lambda r: r.position, reverse=True):
-                if role.is_default() or role.managed:
-                    stats["roles_skipped"] += 1
-                    continue
-                if role.position >= me.top_role.position:
-                    stats["roles_skipped"] += 1
-                    logger.warning(
-                        "Skipped deleting role %s (%s): role is at/above bot top role in guild %s",
-                        role.name,
-                        role.id,
-                        guild.id,
-                    )
-                    continue
-                try:
-                    await self._retry_discord_action(lambda role=role: role.delete(reason=reason))
-                    stats["roles_deleted"] += 1
-                    await asyncio.sleep(0.75)
-                except Exception as e:
-                    stats["roles_delete_failed"] += 1
-                    logger.warning("Failed to delete role %s (%s) in guild %s: %s", role.name, role.id, guild.id, e)
+            if not heal:
+                for role in sorted(guild.roles, key=lambda r: r.position, reverse=True):
+                    if role.is_default() or role.managed:
+                        stats["roles_skipped"] += 1
+                        continue
+                    if role.position >= me.top_role.position:
+                        stats["roles_skipped"] += 1
+                        logger.warning(
+                            "Skipped deleting role %s (%s): role is at/above bot top role in guild %s",
+                            role.name, role.id, guild.id,
+                        )
+                        continue
+                    try:
+                        await self._retry_discord_action(lambda role=role: role.delete(reason=reason))
+                        stats["roles_deleted"] += 1
+                        await asyncio.sleep(0.75)
+                    except Exception as e:
+                        stats["roles_delete_failed"] += 1
+                        logger.warning("Failed to delete role %s (%s) in guild %s: %s", role.name, role.id, guild.id, e)
+
+            # HEAL: map every role the backup references onto an existing role
+            # of the same name, so overwrites / member-role reassignment point
+            # at the real objects and we don't recreate what's already there.
+            existing_roles_by_name = {r.name: r for r in guild.roles if not r.managed}
+            if heal:
+                for rd in structure.get("roles", []):
+                    er = existing_roles_by_name.get(rd.get("name"))
+                    if er is not None:
+                        role_map[str(rd.get("id", ""))] = er
+                        role_name_map[er.name] = er
 
             # Discord inserts newly created roles near the bottom; creating top-to-bottom
             # preserves the intended stack better before the final bulk position sync.
             for role_data in sorted(structure.get("roles", []), key=lambda r: r.get("position", 0), reverse=True):
+                if heal and role_data.get("name") in existing_roles_by_name:
+                    continue  # already present — leave it exactly as-is
                 try:
                     role = await self._retry_discord_action(
                         lambda role_data=role_data: guild.create_role(
@@ -1675,25 +1968,55 @@ class BackupRestore(commands.Cog):
                     )
                     continue
 
+            # Reorder the restored roles to match the backup — but a bot can
+            # NEVER move a role to a position at/above its own top role, and
+            # Discord rejects the WHOLE batch if any single target is illegal.
+            # So clamp every target below the bot's top role and keep the
+            # relative order; if the bot sits low in the hierarchy only the
+            # roles beneath it can be reordered (the rest keep default order).
+            bot_ceiling = me.top_role.position - 1
+            ordered = [
+                (rd, r)
+                for rd in sorted(structure.get("roles", []), key=lambda x: x.get("position", 0), reverse=True)
+                if (r := role_map.get(str(rd.get("id", ""))) or role_name_map.get(str(rd.get("name", ""))))
+                and not r.managed
+            ]
             positions: Dict[disnake.Role, int] = {}
-            for role_data in structure.get("roles", []):
-                role = role_map.get(str(role_data.get("id", ""))) or role_name_map.get(str(role_data.get("name", "")))
-                if role:
-                    positions[role] = int(role_data.get("position", role.position))
+            slot = bot_ceiling
+            for _rd, role in ordered:                     # highest backup position first
+                if slot < 1:
+                    break
+                positions[role] = slot
+                slot -= 1
 
             if positions:
                 try:
                     await self._retry_discord_action(lambda: guild.edit_role_positions(positions, reason=reason), attempts=3, delay=1.5)
                     stats["role_positions_updated"] = len(positions)
+                    if len(positions) < len(ordered):
+                        stats.setdefault("role_blockers", []).append(
+                            f"{len(ordered) - len(positions)} roles kept default order "
+                            f"(bot's role isn't high enough in the hierarchy)"
+                        )
                     await asyncio.sleep(1.0)
                 except Exception as e:
-                    stats["role_positions_failed"] = len(positions)
+                    # A single failed bulk call — not N failures. Don't inflate it.
+                    stats["role_positions_failed"] = 1
+                    stats.setdefault("role_blockers", []).append(
+                        "role reorder skipped — move the bot's role higher, then re-run"
+                    )
                     logger.warning("Bulk role reorder failed for guild %s: %s", guild.id, e)
 
         if me.guild_permissions.manage_channels:
             category_map: Dict[str, disnake.CategoryChannel] = {}
-            category_name_map: Dict[str, disnake.CategoryChannel] = {}
+            category_name_map: Dict[str, disnake.CategoryChannel] = {
+                c.name: c for c in guild.categories
+            } if heal else {}
+            existing_chan_names = {c.name for c in guild.channels} if heal else set()
             for category_data in sorted(structure.get("categories", []), key=lambda c: c.get("position", 0)):
+                if heal and category_data.get("name") in category_name_map:
+                    category_map[str(category_data.get("id", ""))] = category_name_map[category_data["name"]]
+                    continue  # category already exists — leave it
                 try:
                     overwrites = self._build_permission_overwrites(
                         category_data.get("overwrites", []),
@@ -1715,7 +2038,10 @@ class BackupRestore(commands.Cog):
                 except Exception:
                     continue
 
+            channel_by_name: Dict[str, Any] = {c.name: c for c in guild.channels} if heal else {}
             for channel_data in sorted(structure.get("channels", []), key=lambda c: c.get("position", 0)):
+                if heal and channel_data.get("name") in existing_chan_names:
+                    continue  # channel already exists — leave it untouched
                 category = (
                     category_map.get(str(channel_data.get("category_id", "")))
                     or category_name_map.get(str(channel_data.get("category", "")))
@@ -1727,9 +2053,10 @@ class BackupRestore(commands.Cog):
                     role_map,
                     role_name_map,
                 )
+                _ch = None
                 try:
                     if ctype == "text":
-                        await guild.create_text_channel(
+                        _ch = await guild.create_text_channel(
                             name=channel_data.get("name", "restored-text"),
                             category=category,
                             position=int(channel_data.get("position", 0)),
@@ -1746,7 +2073,7 @@ class BackupRestore(commands.Cog):
                     elif ctype == "voice":
                         bitrate = int(channel_data.get("bitrate", 64000))
                         bitrate = max(8000, min(bitrate, guild.bitrate_limit))
-                        await guild.create_voice_channel(
+                        _ch = await guild.create_voice_channel(
                             name=channel_data.get("name", "restored-voice"),
                             category=category,
                             position=int(channel_data.get("position", 0)),
@@ -1759,7 +2086,7 @@ class BackupRestore(commands.Cog):
                     elif ctype == "stage":
                         bitrate = int(channel_data.get("bitrate", 64000))
                         bitrate = max(8000, min(bitrate, guild.bitrate_limit))
-                        await guild.create_stage_channel(
+                        _ch = await guild.create_stage_channel(
                             name=channel_data.get("name", "restored-stage"),
                             category=category,
                             position=int(channel_data.get("position", 0)),
@@ -1770,7 +2097,7 @@ class BackupRestore(commands.Cog):
                         )
                         stats["channels_created"] += 1
                     elif ctype == "forum" and hasattr(guild, "create_forum_channel"):
-                        await guild.create_forum_channel(
+                        _ch = await guild.create_forum_channel(
                             name=channel_data.get("name", "restored-forum"),
                             category=category,
                             position=int(channel_data.get("position", 0)),
@@ -1783,25 +2110,315 @@ class BackupRestore(commands.Cog):
                             reason=reason,
                         )
                         stats["channels_created"] += 1
+                    if _ch is not None:
+                        channel_by_name.setdefault(_ch.name, _ch)
                     stats["permission_overwrites_restored"] += len(overwrites)
                     await asyncio.sleep(0.2)
                 except Exception:
                     continue
 
+            # ---- everything beyond roles/channels (schema >= 2), fully fail-soft ----
+            try:
+                await self._restore_full_extras(
+                    guild, structure, role_map, role_name_map, channel_by_name, reason, stats, heal
+                )
+            except Exception as e:
+                logger.warning("Full-extras restore failed for guild %s: %s", guild.id, e)
+
         return stats
+
+    async def _restore_full_extras(self, guild, structure, role_map, role_name_map,
+                                   channel_by_name, reason, stats, heal: bool = True) -> None:
+        """Restore member->role assignments, member overwrites (handled in
+        channels above), emojis, stickers, soundboard, AutoMod, scheduled
+        events, webhooks, and the full server settings. Each block is
+        independent and never raises out of here."""
+        me = guild.me
+        extras = structure.get("extras", {}) or {}
+        profile = structure.get("guild_profile", {}) or {}
+
+        def _rid(old_id):
+            r = role_map.get(str(old_id))
+            return r
+
+        # --- server settings (second guild.edit with the richer fields) ---
+        try:
+            if me.guild_permissions.manage_guild:
+                p2: Dict[str, Any] = {}
+                _vl = profile.get("verification_level")
+                if _vl is not None:
+                    p2["verification_level"] = disnake.VerificationLevel(int(_vl))
+                _ecf = profile.get("explicit_content_filter")
+                if _ecf is not None:
+                    p2["explicit_content_filter"] = disnake.ContentFilter(int(_ecf))
+                _dn = profile.get("default_notifications")
+                if _dn is not None:
+                    p2["default_notifications"] = disnake.NotificationLevel(int(_dn))
+                if profile.get("afk_timeout"):
+                    p2["afk_timeout"] = int(profile["afk_timeout"])
+                if profile.get("preferred_locale"):
+                    try:
+                        p2["preferred_locale"] = disnake.Locale(profile["preferred_locale"])
+                    except Exception:
+                        pass
+                if profile.get("premium_progress_bar_enabled") is not None:
+                    p2["premium_progress_bar_enabled"] = bool(profile["premium_progress_bar_enabled"])
+                for key, prof_key in (
+                    ("afk_channel", "afk_channel_name"),
+                    ("system_channel", "system_channel_name"),
+                    ("rules_channel", "rules_channel_name"),
+                    ("public_updates_channel", "public_updates_channel_name"),
+                ):
+                    nm = profile.get(prof_key)
+                    if nm and channel_by_name.get(nm):
+                        p2[key] = channel_by_name[nm]
+                if profile.get("system_channel_flags") is not None:
+                    try:
+                        p2["system_channel_flags"] = disnake.SystemChannelFlags._from_value(int(profile["system_channel_flags"]))
+                    except Exception:
+                        pass
+                if p2:
+                    await guild.edit(reason=reason, **p2)
+                    stats["settings_restored"] = len(p2)
+        except Exception as e:
+            logger.warning("settings restore failed for %s: %s", guild.id, e)
+
+        # --- custom emojis ---
+        try:
+            if me.guild_permissions.manage_guild or me.guild_permissions.manage_emojis:
+                have_emoji = {em.name for em in getattr(guild, "emojis", [])}
+                if not heal:
+                    for em in list(getattr(guild, "emojis", [])):
+                        if not em.managed:
+                            try:
+                                await em.delete(reason=reason)
+                                await asyncio.sleep(0.3)
+                            except Exception:
+                                pass
+                for e in extras.get("emojis", []):
+                    if heal and e.get("name") in have_emoji:
+                        continue
+                    try:
+                        img = base64.b64decode(e["image_b64"])
+                        roles = [r for r in (_rid(x) for x in e.get("roles", [])) if r]
+                        await guild.create_custom_emoji(
+                            name=e["name"], image=img, roles=roles or None, reason=reason)
+                        stats["emojis_restored"] = stats.get("emojis_restored", 0) + 1
+                        await asyncio.sleep(1.0)
+                    except Exception as ex:
+                        stats["emojis_failed"] = stats.get("emojis_failed", 0) + 1
+                        logger.info("emoji %s restore failed: %s", e.get("name"), ex)
+        except Exception as e:
+            logger.warning("emoji restore block failed for %s: %s", guild.id, e)
+
+        # --- stickers ---
+        try:
+            if me.guild_permissions.manage_guild:
+                have_sticker = {st.name for st in getattr(guild, "stickers", [])}
+                if not heal:
+                    for st in list(getattr(guild, "stickers", [])):
+                        try:
+                            await st.delete(reason=reason)
+                            await asyncio.sleep(0.3)
+                        except Exception:
+                            pass
+                import io as _io
+                for s in extras.get("stickers", []):
+                    if heal and s.get("name") in have_sticker:
+                        continue
+                    try:
+                        f = disnake.File(_io.BytesIO(base64.b64decode(s["image_b64"])), filename="s.png")
+                        await guild.create_sticker(
+                            name=s["name"], description=(s.get("description") or None),
+                            emoji=(s.get("emoji") or "🙂"), file=f, reason=reason)
+                        stats["stickers_restored"] = stats.get("stickers_restored", 0) + 1
+                        await asyncio.sleep(1.0)
+                    except Exception as ex:
+                        stats["stickers_failed"] = stats.get("stickers_failed", 0) + 1
+                        logger.info("sticker %s restore failed: %s", s.get("name"), ex)
+        except Exception as e:
+            logger.warning("sticker restore block failed for %s: %s", guild.id, e)
+
+        # --- soundboard ---
+        try:
+            for s in extras.get("soundboard", []):
+                try:
+                    route = disnake.http.Route("POST", "/guilds/{guild_id}/soundboard-sounds", guild_id=guild.id)
+                    body = {
+                        "name": s["name"],
+                        "sound": "data:audio/ogg;base64," + s["sound_b64"],
+                        "volume": s.get("volume", 1.0),
+                    }
+                    if s.get("emoji_name"):
+                        body["emoji_name"] = s["emoji_name"]
+                    if s.get("emoji_id"):
+                        body["emoji_id"] = str(s["emoji_id"])
+                    await self.bot.http.request(route, json=body, reason=reason)
+                    stats["sounds_restored"] = stats.get("sounds_restored", 0) + 1
+                    await asyncio.sleep(0.8)
+                except Exception as ex:
+                    logger.info("soundboard %s restore failed: %s", s.get("name"), ex)
+        except Exception as e:
+            logger.info("soundboard restore skipped for %s: %s", guild.id, e)
+
+        # --- AutoMod rules ---
+        try:
+            existing = await guild.fetch_automod_rules()
+            have_rule = {r.name for r in existing}
+            if not heal:
+                for r in existing:
+                    try:
+                        await r.delete(reason=reason)
+                    except Exception:
+                        pass
+            for a in extras.get("automod", []):
+                if heal and a.get("name") in have_rule:
+                    continue
+                try:
+                    tm = a.get("trigger_metadata") or {}
+                    kwargs = dict(
+                        name=a["name"],
+                        event_type=disnake.AutoModEventType(int(a.get("event_type", 1))),
+                        trigger_type=disnake.AutoModTriggerType(int(a["trigger_type"])),
+                        enabled=bool(a.get("enabled", True)),
+                        reason=reason,
+                    )
+                    md_kwargs = {k: v for k, v in tm.items() if v not in (None, [], {})}
+                    if md_kwargs:
+                        kwargs["trigger_metadata"] = disnake.AutoModTriggerMetadata(**{
+                            k: v for k, v in md_kwargs.items()
+                            if k in ("keyword_filter", "regex_patterns", "allow_list",
+                                     "mention_total_limit", "mention_raid_protection_enabled")
+                        })
+                    actions = []
+                    for ad in a.get("actions", []):
+                        at = int(ad.get("type", 1))
+                        if at == 1:
+                            actions.append(disnake.AutoModBlockMessageAction(
+                                custom_message=ad.get("custom_message")))
+                        elif at == 2 and ad.get("channel_name") and channel_by_name.get(ad["channel_name"]):
+                            actions.append(disnake.AutoModSendAlertAction(channel_by_name[ad["channel_name"]]))
+                        elif at == 3 and ad.get("duration_seconds"):
+                            actions.append(disnake.AutoModTimeoutAction(
+                                duration=int(ad["duration_seconds"])))
+                    if actions:
+                        kwargs["actions"] = actions
+                    exroles = [r for r in (_rid(x) for x in a.get("exempt_role_ids", [])) if r]
+                    if exroles:
+                        kwargs["exempt_roles"] = exroles
+                    exchans = [channel_by_name[n] for n in a.get("exempt_channel_names", []) if channel_by_name.get(n)]
+                    if exchans:
+                        kwargs["exempt_channels"] = exchans
+                    await guild.create_automod_rule(**kwargs)
+                    stats["automod_restored"] = stats.get("automod_restored", 0) + 1
+                    await asyncio.sleep(0.6)
+                except Exception as ex:
+                    logger.info("automod rule %s restore failed: %s", a.get("name"), ex)
+        except Exception as e:
+            logger.info("automod restore skipped for %s: %s", guild.id, e)
+
+        # --- scheduled events ---
+        try:
+            from datetime import datetime as _dt
+            have_event = {e.name for e in getattr(guild, "scheduled_events", [])}
+            for ev in extras.get("scheduled_events", []):
+                try:
+                    if not ev.get("start_time"):
+                        continue
+                    if heal and ev.get("name") in have_event:
+                        continue
+                    start = _dt.fromisoformat(ev["start_time"])
+                    et = ev.get("entity_type")
+                    kwargs = dict(name=ev["name"], scheduled_start_time=start,
+                                  description=(ev.get("description") or None), reason=reason)
+                    if ev.get("end_time"):
+                        kwargs["scheduled_end_time"] = _dt.fromisoformat(ev["end_time"])
+                    if et in (1, 2) and ev.get("channel_name") and channel_by_name.get(ev["channel_name"]):
+                        kwargs["channel"] = channel_by_name[ev["channel_name"]]
+                    elif ev.get("location"):
+                        kwargs["entity_type"] = disnake.GuildScheduledEventEntityType.external
+                        kwargs["entity_metadata"] = disnake.GuildScheduledEventMetadata(location=ev["location"])
+                        if "scheduled_end_time" not in kwargs:
+                            continue  # external events require an end time
+                    else:
+                        continue
+                    await guild.create_scheduled_event(**kwargs)
+                    stats["events_restored"] = stats.get("events_restored", 0) + 1
+                    await asyncio.sleep(0.6)
+                except Exception as ex:
+                    logger.info("scheduled event %s restore failed: %s", ev.get("name"), ex)
+        except Exception as e:
+            logger.info("scheduled-event restore skipped for %s: %s", guild.id, e)
+
+        # --- webhooks (new url/token — old integrations must be repointed) ---
+        try:
+            if me.guild_permissions.manage_webhooks:
+                try:
+                    have_wh = {(w.channel.name, w.name) for w in await guild.webhooks() if w.channel}
+                except Exception:
+                    have_wh = set()
+                for w in extras.get("webhooks", []):
+                    ch = channel_by_name.get(w.get("channel_name"))
+                    if not ch or not hasattr(ch, "create_webhook"):
+                        continue
+                    if heal and (w.get("channel_name"), w.get("name", "webhook")) in have_wh:
+                        continue
+                    try:
+                        av = base64.b64decode(w["avatar_b64"]) if w.get("avatar_b64") else None
+                        await ch.create_webhook(name=w.get("name", "webhook"), avatar=av, reason=reason)
+                        stats["webhooks_restored"] = stats.get("webhooks_restored", 0) + 1
+                        await asyncio.sleep(0.5)
+                    except Exception as ex:
+                        logger.info("webhook %s restore failed: %s", w.get("name"), ex)
+        except Exception as e:
+            logger.info("webhook restore skipped for %s: %s", guild.id, e)
+
+        # --- member -> role assignments + nicknames (members still present only) ---
+        try:
+            bot_top = me.top_role.position
+            assigned = failed = 0
+            for mrow in extras.get("members", []):
+                mid = str(mrow.get("id") or "")
+                if not mid.isdigit():
+                    continue
+                member = guild.get_member(int(mid))
+                if member is None:
+                    continue
+                want = []
+                for old_rid in mrow.get("roles", []):
+                    nr = role_map.get(str(old_rid))
+                    if nr and nr < me.top_role and not nr.managed:
+                        want.append(nr)
+                try:
+                    if want:
+                        await member.add_roles(*want, reason=reason, atomic=False)
+                        assigned += 1
+                    if mrow.get("nick") and member != guild.owner and me.guild_permissions.manage_nicknames:
+                        try:
+                            await member.edit(nick=mrow["nick"][:32], reason=reason)
+                        except Exception:
+                            pass
+                    await asyncio.sleep(0.35)
+                except Exception:
+                    failed += 1
+            stats["member_roles_restored"] = assigned
+            stats["member_roles_failed"] = failed
+        except Exception as e:
+            logger.warning("member-role restore failed for %s: %s", guild.id, e)
 
     async def _apply_guild_structure_with_antinuke_paused(
         self,
         guild: disnake.Guild,
         structure: Dict[str, Any],
         keep_channel_id: Optional[int] = None,
+        heal: bool = False,
     ) -> Dict[str, int]:
         """Apply structure while telling AntiNuke this is trusted maintenance."""
         antinuke = self.bot.get_cog("AntiNuke")
         if antinuke and hasattr(antinuke, "begin_maintenance"):
             antinuke.begin_maintenance(guild.id)
         try:
-            return await self._apply_guild_structure(guild, structure, keep_channel_id=keep_channel_id)
+            return await self._apply_guild_structure(guild, structure, keep_channel_id=keep_channel_id, heal=heal)
         finally:
             if antinuke and hasattr(antinuke, "end_maintenance"):
                 antinuke.end_maintenance(guild.id)
@@ -1877,14 +2494,14 @@ class BackupRestore(commands.Cog):
                     )
                     logger.info(f"Backup created and pushed for guild {ctx.guild.id}: {path} ({backup_id})")
                 else:
-                    await ctx.send("⚠️ Backup created locally, but failed to push to global storage.")
+                    await ctx.send("⚠️ Backup created locally, but failed to push to global storage.", delete_after=10)
                     logger.warning(f"Backup created but push failed for guild {ctx.guild.id}: {path}")
             else:
-                await ctx.send("❌ No server data found to backup.")
+                await ctx.send("❌ No server data found to backup.", delete_after=10)
         
         except Exception as e:
             logger.exception(f"Failed to create backup: {e}")
-            await ctx.send(f"❌ Failed to create backup: {e}")
+            await ctx.send(f"❌ Failed to create backup: {e}", delete_after=10)
     
     @backup_group.command(name="list")
     @commands.has_guild_permissions(administrator=True)
@@ -1933,7 +2550,7 @@ class BackupRestore(commands.Cog):
             await ctx.author.send(embed=embed)
             await ctx.send("📬 I sent the backup list to your DMs.")
         except Exception:
-            await ctx.send("❌ I couldn't DM you the backup list. Enable DMs from this server and run the command again.")
+            await ctx.send("❌ I couldn't DM you the backup list. Enable DMs from this server and run the command again.", delete_after=10)
     
     @backup_group.command(name="restore")
     @commands.has_guild_permissions(administrator=True)
@@ -1968,7 +2585,7 @@ class BackupRestore(commands.Cog):
             # Download attachment
             attachment = ctx.message.attachments[0]
             tmpdir = tempfile.mkdtemp()
-            filepath = Path(tmpdir) / attachment.filename
+            filepath = Path(tmpdir) / _safe_upload_name(attachment.filename)
             
             try:
                 await attachment.save(str(filepath))
@@ -2022,19 +2639,24 @@ class BackupRestore(commands.Cog):
                         f"reordered {stats['role_positions_updated']} roles, "
                         f"role errors: {stats['roles_delete_failed'] + stats['roles_create_failed'] + stats['role_positions_failed']}, "
                         f"restored {stats['permission_overwrites_restored']} permission overwrites, "
+                        f"member roles: {stats['member_roles_restored']}, "
+                        f"emojis: {stats['emojis_restored']}, stickers: {stats['stickers_restored']}, "
+                        f"automod: {stats['automod_restored']}, events: {stats['events_restored']}, "
+                        f"webhooks: {stats['webhooks_restored']}, sounds: {stats['sounds_restored']}, "
+                        f"settings fields: {stats['settings_restored']}, "
                         f"guild profile updated: {'yes' if stats.get('guild_profile_updated') else 'no'}."
                     )
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
                 else:
-                    await ctx.send("✅ Backup restored successfully!")
+                    await ctx.send("✅ Backup restored successfully!", delete_after=10)
                 logger.info(f"Backup restored for guild {ctx.guild.id}")
             else:
-                await ctx.send("❌ Failed to restore backup.")
+                await ctx.send("❌ Failed to restore backup.", delete_after=10)
         
         except Exception as e:
             logger.exception(f"Failed to restore backup: {e}")
             try:
-                await ctx.send(f"❌ Error during restore: {e}")
+                await ctx.send(f"❌ Error during restore: {e}", delete_after=10)
             except Exception:
                 try:
                     await ctx.author.send(f"❌ Error during restore: {e}")
@@ -2090,7 +2712,7 @@ class BackupRestore(commands.Cog):
         
         except Exception as e:
             logger.exception(f"Failed to verify backup: {e}")
-            await ctx.send(f"❌ Error verifying backup: {e}")
+            await ctx.send(f"❌ Error verifying backup: {e}", delete_after=10)
     
     @backup_group.command(name="delete")
     @commands.has_guild_permissions(administrator=True)
@@ -2147,7 +2769,7 @@ class BackupRestore(commands.Cog):
                     failed += 1
                     logger.warning("Failed to delete backup during delete-all: %s", e)
 
-            await ctx.send(f"✅ Delete-all complete. Deleted: {deleted}. Failed: {failed}.")
+            await ctx.send(f"✅ Delete-all complete. Deleted: {deleted}. Failed: {failed}.", delete_after=10)
             return
 
         result = await asyncio.to_thread(
@@ -2158,16 +2780,14 @@ class BackupRestore(commands.Cog):
             include_unowned,
         )
         if not result:
-            await ctx.send(
-                f"❌ Backup `{filename}` was not found in your backups. Run `!backup list` to see backups you own."
-            )
+            await ctx.send(f"❌ Backup `{filename}` was not found in your backups. Run `!backup list` to see backups you own.", delete_after=10)
             return
 
         if result.get("deleted"):
             label = result.get("id") or result.get("label") or filename
-            await ctx.send(f"✅ Deleted {result['scope']} backup `{label}`.")
+            await ctx.send(f"✅ Deleted {result['scope']} backup `{label}`.", delete_after=10)
         else:
-            await ctx.send(f"❌ Failed to delete {result['scope']} backup `{filename}`.")
+            await ctx.send(f"❌ Failed to delete {result['scope']} backup `{filename}`.", delete_after=10)
     
     @backup_group.command(name="settings")
     @commands.has_guild_permissions(administrator=True)
@@ -2238,11 +2858,11 @@ class BackupRestore(commands.Cog):
                     file=disnake.File(export_path)
                 )
             else:
-                await ctx.send("❌ No server data found to export.")
+                await ctx.send("❌ No server data found to export.", delete_after=10)
         
         except Exception as e:
             logger.exception(f"Failed to create export: {e}")
-            await ctx.send(f"❌ Failed to create export: {e}")
+            await ctx.send(f"❌ Failed to create export: {e}", delete_after=10)
     
     @backup_group.command(name="import")
     @commands.has_guild_permissions(administrator=True)
@@ -2254,7 +2874,7 @@ class BackupRestore(commands.Cog):
         
         attachment = ctx.message.attachments[0]
         tmpdir = tempfile.mkdtemp()
-        filepath = Path(tmpdir) / attachment.filename
+        filepath = Path(tmpdir) / _safe_upload_name(attachment.filename)
         
         try:
             await attachment.save(str(filepath))
@@ -2278,11 +2898,11 @@ class BackupRestore(commands.Cog):
                     f"Use `!backup restore {imported_path.name}` to rebuild this server from it."
                 )
             else:
-                await ctx.send("❌ Import failed. Make sure the file is a valid Galix or Xenos backup.")
+                await ctx.send("❌ Import failed. Make sure the file is a valid Galix or Xenos backup.", delete_after=10)
         
         except Exception as e:
             logger.exception(f"Failed to import backup: {e}")
-            await ctx.send(f"❌ Error during import: {e}")
+            await ctx.send(f"❌ Error during import: {e}", delete_after=10)
         
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)
@@ -2298,9 +2918,9 @@ class BackupRestore(commands.Cog):
                 ctx.guild.id,
                 keep
             )
-            await ctx.send(f"✅ Rotated backups. Deleted {deleted} old backup(s).")
+            await ctx.send(f"✅ Rotated backups. Deleted {deleted} old backup(s).", delete_after=10)
         except Exception as e:
-            await ctx.send(f"❌ Error during rotation: {e}")
+            await ctx.send(f"❌ Error during rotation: {e}", delete_after=10)
 
     # ------------------------------------------------------------------ #
     #                       Template restore commands                      #
@@ -2359,7 +2979,7 @@ class BackupRestore(commands.Cog):
                 template_label = template.code
                 template_name = template.name
         except Exception as e:
-            await ctx.send(f"❌ Could not fetch template: {e}")
+            await ctx.send(f"❌ Could not fetch template: {e}", delete_after=10)
             return
 
         await ctx.send(
@@ -2388,6 +3008,11 @@ class BackupRestore(commands.Cog):
                 f"reordered {stats['role_positions_updated']} roles, "
                 f"role errors: {stats['roles_delete_failed'] + stats['roles_create_failed'] + stats['role_positions_failed']}, "
                 f"restored {stats['permission_overwrites_restored']} permission overwrites, "
+                f"member roles: {stats['member_roles_restored']}, "
+                f"emojis: {stats['emojis_restored']}, stickers: {stats['stickers_restored']}, "
+                f"automod: {stats['automod_restored']}, events: {stats['events_restored']}, "
+                f"webhooks: {stats['webhooks_restored']}, sounds: {stats['sounds_restored']}, "
+                f"settings fields: {stats['settings_restored']}, "
                 f"guild profile updated: {'yes' if stats.get('guild_profile_updated') else 'no'}.\n"
                 f"Template: {template_label}"
             )
@@ -2396,7 +3021,7 @@ class BackupRestore(commands.Cog):
         except Exception as e:
             logger.exception("Failed template restore for guild %s", ctx.guild.id)
             try:
-                await ctx.send(f"❌ Error during template restore: {e}")
+                await ctx.send(f"❌ Error during template restore: {e}", delete_after=10)
             except Exception:
                 try:
                     await ctx.author.send(f"❌ Error during template restore: {e}")
@@ -2426,7 +3051,7 @@ class BackupRestore(commands.Cog):
             )
             backups = [backup for backup in backups if backup.get("scope") == "local"]
             if not backups:
-                await ctx.send("❌ No backups found. Run `!backup create` first.")
+                await ctx.send("❌ No backups found. Run `!backup create` first.", delete_after=10)
                 return
             filename = backups[0]["filename"]
 
@@ -2438,7 +3063,7 @@ class BackupRestore(commands.Cog):
                 f"Use `!backup global restore {backup_id}` in **any** server to apply it."
             )
         else:
-            await ctx.send(f"❌ Could not find backup `{filename}` for this server.")
+            await ctx.send(f"❌ Could not find backup `{filename}` for this server.", delete_after=10)
 
     @backup_group.group(name="global", invoke_without_command=True)
     @commands.has_guild_permissions(administrator=True)
@@ -2486,7 +3111,7 @@ class BackupRestore(commands.Cog):
             await ctx.author.send(embed=embed)
             await ctx.send("📬 I sent your global backup registry to your DMs.")
         except Exception:
-            await ctx.send("❌ I couldn't DM you the global backup registry. Enable DMs and run the command again.")
+            await ctx.send("❌ I couldn't DM you the global backup registry. Enable DMs and run the command again.", delete_after=10)
 
     @backup_global.command(name="restore")
     @commands.has_guild_permissions(administrator=True)
@@ -2501,7 +3126,7 @@ class BackupRestore(commands.Cog):
             include_unowned,
         )
         if not path:
-            await ctx.send(f"❌ Global backup `{backup_id}` was not found in your backups. Check `!backup global list`.")
+            await ctx.send(f"❌ Global backup `{backup_id}` was not found in your backups. Check `!backup global list`.", delete_after=10)
             return
 
         await ctx.send(
@@ -2539,18 +3164,22 @@ class BackupRestore(commands.Cog):
                         f"created {stats['roles_created']} roles, "
                         f"reordered {stats['role_positions_updated']} roles, "
                         f"role errors: {stats['roles_delete_failed'] + stats['roles_create_failed'] + stats['role_positions_failed']}, "
-                        f"restored {stats['permission_overwrites_restored']} permission overwrites."
+                        f"restored {stats['permission_overwrites_restored']} permission overwrites, "
+                        f"member roles: {stats['member_roles_restored']}, emojis: {stats['emojis_restored']}, "
+                        f"stickers: {stats['stickers_restored']}, automod: {stats['automod_restored']}, "
+                        f"events: {stats['events_restored']}, webhooks: {stats['webhooks_restored']}, "
+                        f"sounds: {stats['sounds_restored']}, settings fields: {stats['settings_restored']}."
                     )
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
                 else:
-                    await ctx.send("✅ Global backup restored successfully to this server!")
+                    await ctx.send("✅ Global backup restored successfully to this server!", delete_after=10)
                 logger.info("Global backup %s restored to guild %s", backup_id, ctx.guild.id)
             else:
-                await ctx.send("❌ Restore failed. The backup file may be corrupt.")
+                await ctx.send("❌ Restore failed. The backup file may be corrupt.", delete_after=10)
         except Exception as e:
             logger.exception("Failed to restore global backup %s", backup_id)
             try:
-                await ctx.send(f"❌ Error during restore: {e}")
+                await ctx.send(f"❌ Error during restore: {e}", delete_after=10)
             except Exception:
                 try:
                     await ctx.author.send(f"❌ Error during restore: {e}")
@@ -2564,9 +3193,9 @@ class BackupRestore(commands.Cog):
         """Delete a backup from global shared storage (bot owner only)."""
         success = await asyncio.to_thread(self.engine.delete_global_backup, backup_id)
         if success:
-            await ctx.send(f"✅ Deleted global backup `{backup_id}`.")
+            await ctx.send(f"✅ Deleted global backup `{backup_id}`.", delete_after=10)
         else:
-            await ctx.send(f"❌ Global backup `{backup_id}` not found.")
+            await ctx.send(f"❌ Global backup `{backup_id}` not found.", delete_after=10)
 
     def _format_size(self, size: int) -> str:
         """Format file size in human-readable format."""
