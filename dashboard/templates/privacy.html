@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy — GalixMix{% endblock %}
+
+{% block seo %}
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Privacy Policy for GalixiMix Discord bot detailing data collection, storage, retention, and deletion rights.">
+  <link rel="canonical" href="{{ site_url }}/privacy">
+{% endblock %}
+
+{% block head %}
+<style>
+.legal-container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 30px;
+  background: rgba(18, 20, 29, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #e0e2ec;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  backdrop-filter: blur(10px);
+}
+.legal-container h1 {
+  font-size: 2.2rem;
+  color: #fff;
+  border-bottom: 2px solid rgba(138, 92, 246, 0.4);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+.legal-container h2 {
+  font-size: 1.5rem;
+  color: #a78bfa;
+  margin-top: 30px;
+  margin-bottom: 12px;
+}
+.legal-container p, .legal-container li {
+  color: #cbd5e1;
+  font-size: 1rem;
+}
+.legal-container ul {
+  padding-left: 24px;
+  margin-bottom: 16px;
+}
+.legal-container li {
+  margin-bottom: 8px;
+}
+.legal-container .badge {
+  background: rgba(138, 92, 246, 0.2);
+  color: #c4b5fd;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.legal-container a {
+  color: #818cf8;
+  text-decoration: underline;
+}
+.back-btn {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.back-btn:hover {
+  color: #fff;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="legal-container">
+  <a href="/" class="back-btn">← Back to GalixMix Home</a>
+  <h1>Privacy Policy</h1>
+  <p><span class="badge">Last Updated: November 22, 2026</span></p>
+
+  <h2>1. Overview</h2>
+  <p>This Privacy Policy explains how <strong>GalixiMix</strong> ("we", "us", or "the Bot") handles data when you add or interact with our Discord bot application, dashboard, and related services. We comply strictly with the <a href="https://discord.com/developers/docs/policies-and-agreements/developer-policy" target="_blank" rel="noopener">Discord Developer Policy</a> and <a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a>.</p>
+
+  <h2>2. Data We Collect</h2>
+  <p>GalixiMix collects only the minimum necessary data required for operational bot features:</p>
+  <ul>
+    <li><strong>Discord Identifiers:</strong> User IDs, Server (Guild) IDs, Channel IDs, and Role IDs to link server preferences, leveling points, and administrative permissions.</li>
+    <li><strong>Sticky Roles:</strong> Temporary mappings of user IDs to role IDs to restore roles when a user leaves and rejoins a protected server.</li>
+    <li><strong>Leveling &amp; Economy:</strong> Experience points (XP), virtual currency counters, and leaderboard standings per guild.</li>
+    <li><strong>VoiceMaster:</strong> Temporary voice channel ownership records while users are active in custom rooms.</li>
+  </ul>
+  <p><strong>Transient Data:</strong> Message content parsed during commands (e.g., <code>!clean text</code> or TTS speech) is handled strictly in-memory and is <strong>never permanently logged or saved to disk</strong>.</p>
+  <p><strong>We NEVER collect:</strong> Real names, passwords, home addresses, payment details, or personal private messages.</p>
+
+  <h2>3. Data Usage &amp; Third-Party Sharing</h2>
+  <p>We <strong>NEVER sell, rent, monetize, or trade your data</strong> to third parties or data brokers. Data is processed solely to fulfill your requested commands within Discord.</p>
+  <p>Third-party integrations (e.g. Discord API, Lavalink audio metadata, or Edge-TTS speech synthesis) receive only the minimum transient information necessary to execute requested bot actions.</p>
+
+  <h2>4. Data Retention &amp; Automatic Pruning</h2>
+  <ul>
+    <li><strong>Server Configurations:</strong> Retained while the bot is an active member of your server.</li>
+    <li><strong>Sticky Roles:</strong> Automatically pruned and permanently deleted after <strong>120 days</strong> of inactivity.</li>
+    <li><strong>Temporary Voice Channels:</strong> Wiped immediately upon channel closure.</li>
+    <li><strong>Rate Limiting / Anti-Nuke Counters:</strong> Stored in volatile RAM and cleared every 10–60 seconds.</li>
+  </ul>
+
+  <h2>5. Your Data Rights &amp; Deletion Requests</h2>
+  <p>Under Discord Developer guidelines and international privacy frameworks, users have the right to request the inspection or deletion of their stored data.</p>
+  <p>To request complete data deletion:</p>
+  <ul>
+    <li>Contact the developer on Discord: <strong><code>mr.galixity.</code></strong> (User ID: <code>982903360946577428</code>).</li>
+    <li>Server owners may also remove the bot from their server to stop all data tracking, or request a complete guild configuration purge.</li>
+    <li>All verified deletion requests are completed within <strong>7 business days</strong>.</li>
+  </ul>
+
+  <h2>6. Children's Privacy (COPPA)</h2>
+  <p>GalixiMix is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If any such data is discovered, it is immediately deleted.</p>
+
+  <h2>7. Contact</h2>
+  <p>For privacy questions or data requests:</p>
+  <ul>
+    <li><strong>Discord Contact:</strong> <code>mr.galixity.</code> (ID: <code>982903360946577428</code>)</li>
+    <li><strong>Support Website:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
+    <li><strong>GitHub:</strong> <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener">https://github.com/ItsReallyGalixity/galiximix</a></li>
+  </ul>
+</div>
+{% endblock %}

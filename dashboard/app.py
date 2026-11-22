@@ -451,12 +451,22 @@ def robots_txt():
     )
     return Response(body, mimetype="text/plain", headers={"Cache-Control": "public, max-age=3600"})
 
+@app.route("/terms")
+def terms_page():
+    return render_template("terms.html", site_url=SITE_URL)
+
+@app.route("/privacy")
+def privacy_page():
+    return render_template("privacy.html", site_url=SITE_URL)
+
 @app.route("/sitemap.xml")
 def sitemap_xml():
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f"  <url><loc>{SITE_URL}/</loc></url>\n"
+        f"  <url><loc>{SITE_URL}/terms</loc></url>\n"
+        f"  <url><loc>{SITE_URL}/privacy</loc></url>\n"
         "</urlset>\n"
     )
     return Response(body, mimetype="application/xml", headers={"Cache-Control": "public, max-age=3600"})

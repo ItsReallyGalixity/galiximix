@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Terms of Service — GalixMix{% endblock %}
+
+{% block seo %}
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="Terms of Service and Legal Disclaimer for the GalixMix Discord bot application.">
+  <link rel="canonical" href="{{ site_url }}/terms">
+{% endblock %}
+
+{% block head %}
+<style>
+.legal-container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 30px;
+  background: rgba(18, 20, 29, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #e0e2ec;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  backdrop-filter: blur(10px);
+}
+.legal-container h1 {
+  font-size: 2.2rem;
+  color: #fff;
+  border-bottom: 2px solid rgba(138, 92, 246, 0.4);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+.legal-container h2 {
+  font-size: 1.5rem;
+  color: #a78bfa;
+  margin-top: 30px;
+  margin-bottom: 12px;
+}
+.legal-container h3 {
+  font-size: 1.2rem;
+  color: #c4b5fd;
+  margin-top: 20px;
+}
+.legal-container p, .legal-container li {
+  color: #cbd5e1;
+  font-size: 1rem;
+}
+.legal-container ul {
+  padding-left: 24px;
+  margin-bottom: 16px;
+}
+.legal-container li {
+  margin-bottom: 8px;
+}
+.legal-container .badge {
+  background: rgba(138, 92, 246, 0.2);
+  color: #c4b5fd;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.legal-container a {
+  color: #818cf8;
+  text-decoration: underline;
+}
+.back-btn {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.back-btn:hover {
+  color: #fff;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="legal-container">
+  <a href="/" class="back-btn">← Back to GalixMix Home</a>
+  <h1>Terms of Service &amp; Legal Disclaimer</h1>
+  <p><span class="badge">Effective Date: November 22, 2026</span></p>
+
+  <h2>1. Acceptance of Terms</h2>
+  <p>By adding, configuring, executing, hosting, or interacting with <strong>GalixiMix</strong> (including all associated bot instances, sub-bots, web dashboard, and scripts), you agree to be bound by these Terms of Service. If you do not agree to these terms, you must remove the bot from your server immediately.</p>
+
+  <h2>2. Eligibility &amp; Platform Guidelines</h2>
+  <p>You must be at least 13 years of age (or the minimum legal age for digital consent in your jurisdiction). Your use of GalixiMix is subject to and must at all times comply with:</p>
+  <ul>
+    <li><a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a></li>
+    <li><a href="https://discord.com/guidelines" target="_blank" rel="noopener">Discord Community Guidelines</a></li>
+    <li><a href="https://discord.com/developers/docs/policies-and-agreements/developer-policy" target="_blank" rel="noopener">Discord Developer Policy</a></li>
+  </ul>
+
+  <h2>3. Acceptable Use Policy</h2>
+  <p>You agree not to exploit, spam, overload, or reverse-engineer the bot or its hosting infrastructure. You agree not to use the bot's moderation, cleanup, or automated mass-action tools (such as <code>!clean</code>, <code>/clean</code>, Anti-Nuke, or recovery backups) to maliciously damage Discord servers or evade moderation.</p>
+
+  <h2>4. Absolute Disclaimer of Warranties ("AS-IS")</h2>
+  <p><strong>THE SERVICES AND CODE ARE PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.</strong> The developer expressly disclaims all warranties of merchantability, fitness for a particular purpose, non-infringement, system availability, or error-free operation.</p>
+
+  <h2>5. Total Limitation of Liability</h2>
+  <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY LAW, UNDER NO CIRCUMSTANCES SHALL THE DEVELOPER (<code>mr.galixity.</code>), CONTRIBUTORS, OR SERVER HOSTS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, PUNITIVE, OR SPECIAL DAMAGES RESULTING FROM THE USE, CONFIGURATION, OR EXECUTION OF THIS BOT OR CODE.</strong></p>
+  <p>This limitation includes, without limitation:</p>
+  <ul>
+    <li>Accidental, automated, or command-driven message, channel, role, or server deletions (including via <code>!clean</code> or restore scripts).</li>
+    <li>Platform enforcement actions, rate limits, strikes, or bans issued by Discord Inc. or other third-party providers.</li>
+    <li>Loss of data, raid damage, token leakage from user misconfiguration, or loss of server ownership.</li>
+    <li>Any hardware, network, or server consequences arising from running, compiling, or self-hosting the software.</li>
+  </ul>
+
+  <h2>6. Indemnification</h2>
+  <p>You agree to defend, indemnify, and hold harmless the developer and maintainers against any and all claims, liabilities, damages, and legal expenses arising out of your deployment, usage, or configuration of the bot.</p>
+
+  <h2>7. Contact Information</h2>
+  <p>For questions or inquiries regarding these Terms, contact the developer:</p>
+  <ul>
+    <li><strong>Discord:</strong> <code>mr.galixity.</code> (ID: <code>982903360946577428</code>)</li>
+    <li><strong>Dashboard:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
+    <li><strong>GitHub Repository:</strong> <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener">https://github.com/ItsReallyGalixity/galiximix</a></li>
+  </ul>
+</div>
+{% endblock %}

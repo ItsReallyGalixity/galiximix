@@ -601,7 +601,16 @@ You can also run the provided helper script `tru_nas_setup.sh` on the TrueNAS sh
 
 ---
 
-## ⚖️ Legal & Disclaimer
+## ⚖️ Legal, Terms of Service & Privacy Policy
+
+### Verification Links (Discord Developer Portal)
+* **Terms of Service**: [https://gmix.galixityservices.xyz/terms](https://gmix.galixityservices.xyz/terms) (or [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md))
+* **Privacy Policy**: [https://gmix.galixityservices.xyz/privacy](https://gmix.galixityservices.xyz/privacy) (or [PRIVACY_POLICY.md](PRIVACY_POLICY.md))
+
+### Terms of Service & Legal Disclaimer
+**Important:** Use, execution, hosting, and deployment of this software is strictly governed by our **[Terms of Service & Legal Disclaimer](TERMS_OF_SERVICE.md)** and **[Privacy Policy](PRIVACY_POLICY.md)**.
+
+By downloading, cloning, compiling, running, hosting, or interacting with this bot or its codebase in any manner, you expressly agree that the author and developers bear **zero legal, financial, or operational liability** for any damages, platform actions, server moderation events, message deletions, or data loss. The operator assumes 100% of all risks.
 
 ### License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

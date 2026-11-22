@@ -662,6 +662,19 @@ body { overflow-x: hidden; }
 
 </div>
 
+  <!-- Footer -->
+  <div class="gm-divider" style="margin-top: 4rem;"></div>
+  <footer style="position: relative; z-index: 1; text-align: center; padding: 2.5rem 1rem 3rem; color: #8a8d9b; font-size: 0.9rem;">
+    <div style="margin-bottom: 0.8rem; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap;">
+      <a href="{{ url_for('terms_page') }}" style="color: #a78bfa; text-decoration: none; font-weight: 500;">Terms of Service</a>
+      <span style="opacity: 0.3;">•</span>
+      <a href="{{ url_for('privacy_page') }}" style="color: #a78bfa; text-decoration: none; font-weight: 500;">Privacy Policy</a>
+      <span style="opacity: 0.3;">•</span>
+      <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener noreferrer" style="color: #a78bfa; text-decoration: none; font-weight: 500;">GitHub</a>
+    </div>
+    <p style="margin: 0; opacity: 0.7; font-size: 0.85rem;">&copy; 2026 GalixMix. Created by Galixity.</p>
+  </footer>
+
 <script nonce="{{ csp_nonce }}">
 // Typing animation for tagline
 (function() {
