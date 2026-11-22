@@ -1,112 +1,111 @@
-# Privacy Policy for GalixiMix
+# Global Privacy Policy & Data Protection Statement
 
 **Effective Date:** November 22, 2026  
 **Last Updated:** November 22, 2026  
-**Bot Name:** GalixiMix (ǤΔŁƗЖƗΜƗЖ)  
-**Developer / Contact:** `mr.galixity.` (Discord User ID: `982903360946577428`)  
-**Website / Dashboard:** [https://gmix.galixityservices.xyz](https://gmix.galixityservices.xyz)  
-**Repository:** [https://github.com/ItsReallyGalixity/galiximix](https://github.com/ItsReallyGalixity/galiximix)
+**Application / Bot Name:** GalixiMix (ǤΔŁƗЖƗΜƗЖ)  
+**Discord Application ID:** `1512878159014400120`  
+**Data Controller / Developer:** `mr.galixity.` (Discord User ID: `982903360946577428`)  
+**Official Web Dashboard:** [https://gmix.galixityservices.xyz](https://gmix.galixityservices.xyz)  
+**Open Source Repository:** [https://github.com/ItsReallyGalixity/galiximix](https://github.com/ItsReallyGalixity/galiximix)  
+**Applicable Standards:** Regulation (EU) 2016/679 (GDPR), UK Data Protection Act 2018, California Consumer Privacy Act (CCPA/CPRA), COPPA  
 
 ---
 
-## 1. Overview
-This Privacy Policy outlines how **GalixiMix** ("the Bot", "we", "us", or "our") collects, stores, processes, and protects information when you use our Discord bot application, associated sub-bots, dashboard, and related services (collectively, the "Services").
+## 1. Overview & Data Roles
 
-We are committed to respecting and protecting user privacy. We strictly follow the [Discord Developer Policy](https://discord.com/developers/docs/policies-and-agreements/developer-policy) and [Discord Terms of Service](https://discord.com/terms).
+This Privacy Policy describes how **GalixiMix** handles data when you add, interact with, self-host, or configure the bot application, web dashboard, and related services. We adhere strictly to the principle of data minimization and comply fully with the [Discord Developer Policy](https://discord.com/developers/docs/policies-and-agreements/developer-policy).
 
----
-
-## 2. Information We Collect
-
-GalixiMix only processes and stores data that is strictly necessary for providing its server management, automation, moderation, entertainment, and voice features.
-
-### A. Information Stored Automatically
-1. **Discord Identifiers (Snowflakes):**
-   - **User IDs**: To track leveling progress, command permissions, sticky roles, reminders, and user preferences.
-   - **Server (Guild) IDs**: To bind server-specific settings, custom prefixes, anti-nuke policies, and role assignment panels.
-   - **Channel & Role IDs**: To send automated logs, notifications, and manage permissions.
-2. **Feature-Specific Data:**
-   - **Sticky Roles:** When a member leaves a protected server, the Bot temporarily records their User ID and role IDs to automatically restore them if they rejoin.
-   - **Leveling & Economy:** Message counts, XP, virtual currency, and leaderboard standings per server.
-   - **VoiceMaster (Temporary Voice Channels):** Channel owner IDs and temporary voice settings while active.
-   - **Server Configuration:** Custom prefix, whitelisted roles/users, and logging channel preferences.
-
-### B. Transient (Non-Persisted) Data
-- **Message Content:** When running commands (e.g. `!clean text`, TTS speech generation, AI responses), message content is processed in volatile memory only to execute the command and is **never permanently stored** in our databases.
-- **Voice Audio:** Voice streams processed for text-to-speech or music playback are processed live in-memory and are not recorded or saved to disk unless the server owner has explicitly enabled voice logging with authorized server notification.
-
-### C. Information We DO NOT Collect
-- We **never** collect, store, or request real names, physical addresses, credit card numbers, payment credentials, or personal email addresses.
-- We **never** log or inspect private personal DMs between users.
+Under international data protection frameworks:
+* **Server Administrators** act as independent community operators configuring the bot's features within their respective Discord guilds.
+* The **Developer** acts as an autonomous open-source creator maintaining the software infrastructure and processes data solely to fulfill requested bot features on a legitimate interest basis (GDPR Art. 6(1)(f)).
 
 ---
 
-## 3. How We Use Collected Information
+## 2. Categories of Data Collected
 
-All data collected by GalixiMix is used solely for operating the bot's features:
-- **Executing Requested Commands:** Purging messages with `!clean`, managing voice channels, playing requested music, and delivering notifications.
-- **Server Protection & Moderation:** Preventing malicious mass-actions (Anti-Nuke), restoring server structure after raids, and preserving member role hierarchies.
-- **Persistent Server Progress:** Maintaining level rankings, custom roles, and economy balances within each respective server.
-- **Dashboard Authentication:** Verifying server administrator permissions via Discord OAuth2 to allow server configuration via the web dashboard.
-
----
-
-## 4. Data Sharing & Third Parties
-
-**We do NOT sell, rent, monetize, trade, or share user data with any third party or advertising broker.**
-
-Data is only transmitted to external services when explicitly required to carry out a user-initiated request:
-- **Discord API:** To perform standard bot actions (sending messages, managing roles, moderating channels).
-- **Lavalink & Audio Providers:** To fetch and stream requested audio metadata (e.g. YouTube, SoundCloud, Spotify metadata).
-- **Microsoft Edge-TTS / Google TTS:** To synthesize spoken audio for text-to-speech requests (audio is transient and never retained by third-party processors).
+GalixiMix collects only the bare minimum numerical identifiers required for operational bot commands:
+1. **Discord Identifiers (Snowflakes):** User IDs, Server (Guild) IDs, Channel IDs, and Role IDs to map guild configurations, administrative roles, and user leveling progression.
+2. **Sticky Roles:** Temporary associations of User IDs to Role IDs to restore roles when a member leaves and rejoins a server.
+3. **Leveling & Reputation:** Experience points (XP), message counts, level ranks, and virtual server currency counters.
+4. **VoiceMaster Records:** Temporary channel ownership records while a member is active in a dynamic voice room.
+5. **Administrative Logs:** Audit records of kicks, bans, and Anti-Nuke incident alerts visible to server staff.
 
 ---
 
-## 5. Data Retention & Pruning
+## 3. Data We Never Collect or Store
 
-We retain data only as long as necessary to serve its functional purpose:
-- **Server Settings:** Retained for the duration that the Bot remains in the server. If the Bot is removed/kicked, configuration data may be deleted.
-- **Sticky Roles:** Automatically pruned and purged after **120 days** of inactivity.
-- **Temporary Voice Channels:** Deleted immediately when all participants leave the temporary voice room.
-- **Rate-Limiting & Anti-Nuke Trackers:** Stored in volatile RAM and automatically reset every 10 to 60 seconds.
+**We do NOT collect, inspect, monetize, or permanently store:**
+* Real names, home addresses, phone numbers, or government IDs.
+* Credit card numbers, banking details, or financial credentials.
+* Passwords, private keys, or Discord account credentials.
+* Private direct messages (DMs) between Discord users.
+* Biometric, facial, or health data.
 
----
-
-## 6. Data Deletion & User Rights
-
-Users and Server Owners have the right to request the inspection or complete deletion of any stored data associated with their account or server.
-
-### How to Request Data Deletion:
-1. **Direct Discord Contact:** Send a direct message to the Bot Developer: **`mr.galixity.`** (Discord ID: `982903360946577428`).
-2. **Server Owners:** Removing the bot from your server automatically ceases all data processing for your guild. You may request full deletion of your server configuration file by contacting the developer.
-3. **Turnaround Time:** Valid data deletion requests will be completed within **7 business days**.
+**Ephemeral In-Memory Processing:** Message text evaluated during commands (such as `!clean text <phrase>` or TTS speech playback) is handled transiently in volatile system RAM and is **never logged or written to permanent database storage**.
 
 ---
 
-## 7. Children's Privacy (COPPA)
+## 4. Purpose of Data Processing
 
-GalixiMix is not directed toward children under the age of 13 (or under the digital age of consent in your jurisdiction). We do not knowingly collect or solicit personal data from children. If we learn that we have inadvertently collected data from a child under 13, we will promptly delete that data from our systems.
-
----
-
-## 8. Security of Your Data
-
-We employ industry-standard technical and organizational security measures to protect stored information:
-- Secret credentials, bot tokens, and database keys are stored in encrypted host credentials (`systemd-creds`) and are never tracked in version control.
-- Dashboard traffic is strictly forced through **TLS 1.2 / TLS 1.3 HTTPS** with HSTS headers enabled.
-- Access to production server files is restricted to authorized administrative SSH key authentication.
+Collected data is processed strictly to:
+* Execute user-invoked slash and prefix commands (including bulk cleanup via `!clean`);
+* Calculate leaderboard rankings and economy balances;
+* Defend Discord servers from automated raid attacks via Anti-Nuke algorithms;
+* Authenticate server administrators accessing the web dashboard via Discord OAuth2.
 
 ---
 
-## 9. Changes to This Privacy Policy
+## 5. Data Retention & Automated Pruning Schedules
 
-We may update this Privacy Policy from time to time. Any material changes will be reflected in the "Last Updated" date at the top of this document, and notifications will be posted in our official support channels or dashboard. Continued use of GalixiMix after updates constitutes acceptance of the revised policy.
+* **Guild Configurations:** Retained while the bot remains an active member of your Discord guild.
+* **Sticky Roles:** Automatically pruned and permanently deleted after **120 days** of user inactivity.
+* **Temporary Voice Channels:** Erased immediately upon channel closure.
+* **Rate Limits & Anti-Nuke Counters:** Stored in volatile RAM and purged every 10–60 seconds.
+* **Guild Removal Purge:** When the bot is removed from a guild, all associated guild tracking is eligible for immediate purge.
 
 ---
 
-## 10. Contact Us
+## 6. Third-Party Data Sharing & Non-Sale Warranty
 
-If you have any questions, concerns, or data deletion requests regarding this Privacy Policy or GalixiMix, please contact:
-* **Discord:** `mr.galixity.` (`982903360946577428`)
+**WE NEVER SELL, RENT, MONETIZE, BROKER, OR TRADE YOUR PERSONAL DATA OR DISCORD IDENTIFIERS TO ADVERTISERS, COMMERCIAL ENTITIES, OR DATA BROKERS.**
+
+Data is transmitted solely to necessary platform infrastructure nodes:
+* **Discord Inc.:** Interaction payloads transmitted via the official Discord Gateway and REST API;
+* **Audio Metadata Nodes:** Track queries processed by Lavalink for music streaming;
+* **Synthesized Voice Nodes:** Speech synthesis handled via Microsoft Edge-TTS or localized voice models.
+
+---
+
+## 7. International User Rights (GDPR, UK GDPR & CCPA/CPRA)
+
+Regardless of geographic location, users have the right to:
+1. **Right of Access & Portability:** Request an export of any stored identifiers associated with their account.
+2. **Right to Erasure ("Right to be Forgotten"):** Request the complete, permanent deletion of leveling records, sticky roles, and user identifiers.
+3. **Right to Rectification:** Correct inaccurate guild settings.
+4. **Non-Discrimination:** We never penalize or discriminate against any user for exercising statutory privacy rights.
+
+---
+
+## 8. Children's Privacy Protections (COPPA)
+
+GalixiMix is not intended for or directed toward children under 13 years of age. We do not knowingly solicit or collect personal information from children under 13 (or the applicable statutory age of digital consent in your territory). If data from an underage user is discovered, it is purged immediately upon verification.
+
+---
+
+## 9. Technical & Operational Security Safeguards
+
+* **Transport Layer Security:** All web dashboard sessions are secured using HTTPS with TLS 1.2 / TLS 1.3 and HSTS preloading.
+* **Access Control:** Server management is restricted to SSH key-based authentication with root password logins disabled.
+* **Credential Isolation:** Bot tokens, database credentials, and secret keys are stored in encrypted environment variables isolated from version control.
+
+---
+
+## 10. Data Controller Contact & Formal Erasure Requests
+
+To request inspection, correction, or complete permanent deletion of your data:
+* **Discord Contact:** `mr.galixity.` (User ID: `982903360946577428`)
 * **Dashboard Support:** [https://gmix.galixityservices.xyz](https://gmix.galixityservices.xyz)
-* **GitHub Issues:** [https://github.com/ItsReallyGalixity/galiximix/issues](https://github.com/ItsReallyGalixity/galiximix/issues)
+* **GitHub Repository:** [https://github.com/ItsReallyGalixity/galiximix](https://github.com/ItsReallyGalixity/galiximix)
+* **Direct Privacy URL:** [https://gmix.galixityservices.xyz/privacy](https://gmix.galixityservices.xyz/privacy)
+
+*All verified data deletion requests are processed and permanently purged from server databases within **seven (7) business days**.*

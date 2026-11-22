@@ -1,124 +1,603 @@
 {% extends "base.html" %}
-{% block title %}Privacy Policy — GalixMix{% endblock %}
+{% block title %}Privacy Policy — GalixMix Legal Center{% endblock %}
 
 {% block seo %}
   <meta name="robots" content="index, follow">
-  <meta name="description" content="Privacy Policy for GalixiMix Discord bot detailing data collection, storage, retention, and deletion rights.">
+  <meta name="description" content="Official Global Privacy Policy for GalixiMix. Learn how your Discord identifiers, leveling records, and server settings are processed, stored, and deleted under GDPR and CCPA.">
   <link rel="canonical" href="{{ site_url }}/privacy">
 {% endblock %}
 
 {% block head %}
 <style>
-.legal-container {
-  max-width: 900px;
-  margin: 40px auto;
-  padding: 30px;
-  background: rgba(18, 20, 29, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: #e0e2ec;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.6;
-  backdrop-filter: blur(10px);
+/* ==========================================================================
+   ENTERPRISE LEGAL CENTER — PRIVACY POLICY (DISNEY / NETFLIX / AMAZON STYLE)
+   ========================================================================== */
+
+:root {
+  --legal-bg: rgba(13, 16, 26, 0.94);
+  --legal-card-border: rgba(255, 255, 255, 0.1);
+  --legal-text-main: #f1f5f9;
+  --legal-text-muted: #94a3b8;
+  --legal-accent: #8b5cf6;
+  --legal-accent-light: #a78bfa;
+  --legal-accent-glow: rgba(139, 92, 246, 0.15);
+  --legal-callout-bg: rgba(139, 92, 246, 0.08);
+  --legal-callout-border: rgba(139, 92, 246, 0.3);
+  --legal-sidebar-active: #c4b5fd;
 }
-.legal-container h1 {
-  font-size: 2.2rem;
+
+body {
+  color: var(--legal-text-main);
+  background-color: #080a10;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.legal-portal-wrap {
+  max-width: 1320px;
+  margin: 30px auto 80px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 10;
+}
+
+.legal-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--legal-bg);
+  border: 1px solid var(--legal-card-border);
+  border-radius: 14px;
+  padding: 20px 28px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  margin-bottom: 24px;
+}
+
+.legal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.legal-brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
   color: #fff;
-  border-bottom: 2px solid rgba(138, 92, 246, 0.4);
-  padding-bottom: 12px;
-  margin-bottom: 20px;
+  font-weight: 700;
+  font-size: 1.15rem;
 }
-.legal-container h2 {
-  font-size: 1.5rem;
-  color: #a78bfa;
-  margin-top: 30px;
-  margin-bottom: 12px;
+
+.legal-brand-badge img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--legal-accent);
 }
-.legal-container p, .legal-container li {
-  color: #cbd5e1;
-  font-size: 1rem;
-}
-.legal-container ul {
-  padding-left: 24px;
-  margin-bottom: 16px;
-}
-.legal-container li {
-  margin-bottom: 8px;
-}
-.legal-container .badge {
-  background: rgba(138, 92, 246, 0.2);
-  color: #c4b5fd;
-  padding: 4px 10px;
-  border-radius: 6px;
+
+.legal-portal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--legal-accent-light);
+  background: var(--legal-accent-glow);
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--legal-callout-border);
+  font-weight: 600;
 }
-.legal-container a {
-  color: #818cf8;
-  text-decoration: underline;
+
+.legal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.back-btn {
-  display: inline-block;
+
+.legal-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--legal-text-muted);
+  text-decoration: none;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.legal-btn-ghost:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.legal-hero-card {
+  background: var(--legal-bg);
+  border: 1px solid var(--legal-card-border);
+  border-radius: 14px;
+  padding: 36px 36px 28px;
+  backdrop-filter: blur(16px);
+  margin-bottom: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.legal-hero-card h1 {
+  font-size: 2.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 12px 0;
+  line-height: 1.2;
+}
+
+.legal-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  color: var(--legal-text-muted);
+  font-size: 0.88rem;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 20px;
+}
+
+.legal-meta-item strong {
+  color: #cbd5e1;
+}
+
+.legal-summary-callout {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 27, 75, 0.3));
+  border: 1px solid var(--legal-callout-border);
+  border-left: 4px solid var(--legal-accent);
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin-top: 16px;
+}
+
+.legal-summary-callout .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #fff;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+.legal-summary-callout p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.legal-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.legal-sidebar {
+  position: sticky;
+  top: 24px;
+  background: var(--legal-bg);
+  border: 1px solid var(--legal-card-border);
+  border-radius: 14px;
+  padding: 20px 16px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.legal-sidebar-title {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--legal-text-muted);
+  font-weight: 700;
+  padding: 0 12px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 10px;
+}
+
+.legal-nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.legal-nav-link {
+  display: block;
+  padding: 7px 12px;
   color: #94a3b8;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  line-height: 1.35;
 }
-.back-btn:hover {
+
+.legal-nav-link:hover {
   color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.legal-nav-link.active {
+  color: var(--legal-sidebar-active);
+  background: var(--legal-accent-glow);
+  font-weight: 600;
+  border-left: 3px solid var(--legal-accent);
+}
+
+.legal-content-card {
+  background: var(--legal-bg);
+  border: 1px solid var(--legal-card-border);
+  border-radius: 14px;
+  padding: 40px 48px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.legal-section {
+  padding-top: 16px;
+  margin-bottom: 44px;
+  scroll-margin-top: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 36px;
+}
+
+.legal-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.legal-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 16px 0;
+  line-height: 1.3;
+}
+
+.legal-section-num {
+  font-size: 0.95rem;
+  color: var(--legal-accent-light);
+  font-weight: 800;
+}
+
+.legal-section p {
+  color: #cbd5e1;
+  font-size: 0.97rem;
+  line-height: 1.68;
+  margin: 0 0 16px 0;
+}
+
+.legal-section ul {
+  padding-left: 24px;
+  margin: 0 0 18px 0;
+  color: #cbd5e1;
+}
+
+.legal-section li {
+  margin-bottom: 10px;
+  line-height: 1.65;
+  font-size: 0.96rem;
+}
+
+.legal-section li strong {
+  color: #f8fafc;
+}
+
+.legal-highlight-box {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 18px 0;
+}
+
+.legal-highlight-box p {
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  margin: 0;
+}
+
+.legal-portal-footer {
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--legal-text-muted);
+}
+
+.legal-portal-footer a {
+  color: var(--legal-accent-light);
+  text-decoration: none;
+}
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .space-bg, #starfield, #music-player, #mp-iframe-wrap, .legal-sidebar, .legal-header-actions { display: none !important; }
+  .legal-portal-wrap { max-width: 100%; margin: 0; padding: 0; }
+  .legal-header-bar, .legal-hero-card, .legal-content-card { background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .legal-grid { display: block !important; }
+  .legal-section h2 { color: #000 !important; }
+  .legal-section p, .legal-section li { color: #222 !important; }
+}
+
+@media (max-width: 960px) {
+  .legal-grid { grid-template-columns: 1fr; }
+  .legal-sidebar { display: none; }
+  .legal-content-card { padding: 28px 20px; }
+  .legal-hero-card { padding: 24px 20px; }
 }
 </style>
 {% endblock %}
 
 {% block body %}
-<div class="legal-container">
-  <a href="/" class="back-btn">← Back to GalixMix Home</a>
-  <h1>Privacy Policy</h1>
-  <p><span class="badge">Last Updated: November 22, 2026</span></p>
+<div class="legal-portal-wrap">
 
-  <h2>1. Overview</h2>
-  <p>This Privacy Policy explains how <strong>GalixiMix</strong> ("we", "us", or "the Bot") handles data when you add or interact with our Discord bot application, dashboard, and related services. We comply strictly with the <a href="https://discord.com/developers/docs/policies-and-agreements/developer-policy" target="_blank" rel="noopener">Discord Developer Policy</a> and <a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a>.</p>
+  <!-- Enterprise Header Bar -->
+  <header class="legal-header-bar">
+    <div class="legal-header-left">
+      <a href="/" class="legal-brand-badge">
+        <img src="{{ url_for('static', filename='img/pfp.webp') }}" alt="GalixMix Logo">
+        <span>GalixMix</span>
+      </a>
+      <span class="legal-portal-title">Legal Center</span>
+    </div>
+    <div class="legal-header-actions">
+      <a href="{{ url_for('terms_page') }}" class="legal-btn-ghost">Terms of Use</a>
+      <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener noreferrer" class="legal-btn-ghost">GitHub</a>
+      <button onclick="window.print()" class="legal-btn-ghost" title="Print this document">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+        Print
+      </button>
+      <a href="/" class="legal-btn-ghost" style="color: var(--legal-accent-light); border-color: var(--legal-callout-border);">← Return Home</a>
+    </div>
+  </header>
 
-  <h2>2. Data We Collect</h2>
-  <p>GalixiMix collects only the minimum necessary data required for operational bot features:</p>
-  <ul>
-    <li><strong>Discord Identifiers:</strong> User IDs, Server (Guild) IDs, Channel IDs, and Role IDs to link server preferences, leveling points, and administrative permissions.</li>
-    <li><strong>Sticky Roles:</strong> Temporary mappings of user IDs to role IDs to restore roles when a user leaves and rejoins a protected server.</li>
-    <li><strong>Leveling &amp; Economy:</strong> Experience points (XP), virtual currency counters, and leaderboard standings per guild.</li>
-    <li><strong>VoiceMaster:</strong> Temporary voice channel ownership records while users are active in custom rooms.</li>
-  </ul>
-  <p><strong>Transient Data:</strong> Message content parsed during commands (e.g., <code>!clean text</code> or TTS speech) is handled strictly in-memory and is <strong>never permanently logged or saved to disk</strong>.</p>
-  <p><strong>We NEVER collect:</strong> Real names, passwords, home addresses, payment details, or personal private messages.</p>
+  <!-- Document Meta Hero -->
+  <section class="legal-hero-card">
+    <h1>Privacy Policy &amp; Data Protection Statement</h1>
+    <div class="legal-meta-row">
+      <div class="legal-meta-item"><strong>Effective:</strong> November 22, 2026</div>
+      <div class="legal-meta-item"><strong>Standard:</strong> GDPR (EU), UK GDPR, CCPA/CPRA, COPPA</div>
+      <div class="legal-meta-item"><strong>Developer:</strong> <code>mr.galixity.</code></div>
+      <div class="legal-meta-item"><strong>Scope:</strong> Worldwide Data Processing</div>
+    </div>
 
-  <h2>3. Data Usage &amp; Third-Party Sharing</h2>
-  <p>We <strong>NEVER sell, rent, monetize, or trade your data</strong> to third parties or data brokers. Data is processed solely to fulfill your requested commands within Discord.</p>
-  <p>Third-party integrations (e.g. Discord API, Lavalink audio metadata, or Edge-TTS speech synthesis) receive only the minimum transient information necessary to execute requested bot actions.</p>
+    <!-- Executive Summary Banner -->
+    <div class="legal-summary-callout">
+      <div class="callout-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Privacy at a Glance
+      </div>
+      <p>
+        GalixiMix is built on privacy-by-design principles. <strong>We collect only the bare minimum Discord numerical snowflakes required to execute bot commands. We never sell, monetize, broker, or train commercial models on your data.</strong> Message content parsed during purge or search commands is processed purely in volatile RAM and is never written to disk. You retain full rights to request complete data erasure within 7 business days under GDPR and CCPA.
+      </p>
+    </div>
+  </section>
 
-  <h2>4. Data Retention &amp; Automatic Pruning</h2>
-  <ul>
-    <li><strong>Server Configurations:</strong> Retained while the bot is an active member of your server.</li>
-    <li><strong>Sticky Roles:</strong> Automatically pruned and permanently deleted after <strong>120 days</strong> of inactivity.</li>
-    <li><strong>Temporary Voice Channels:</strong> Wiped immediately upon channel closure.</li>
-    <li><strong>Rate Limiting / Anti-Nuke Counters:</strong> Stored in volatile RAM and cleared every 10–60 seconds.</li>
-  </ul>
+  <!-- Two Column Layout: Sticky Sidebar + Main Prose -->
+  <div class="legal-grid">
 
-  <h2>5. Your Data Rights &amp; Deletion Requests</h2>
-  <p>Under Discord Developer guidelines and international privacy frameworks, users have the right to request the inspection or deletion of their stored data.</p>
-  <p>To request complete data deletion:</p>
-  <ul>
-    <li>Contact the developer on Discord: <strong><code>mr.galixity.</code></strong> (User ID: <code>982903360946577428</code>).</li>
-    <li>Server owners may also remove the bot from their server to stop all data tracking, or request a complete guild configuration purge.</li>
-    <li>All verified deletion requests are completed within <strong>7 business days</strong>.</li>
-  </ul>
+    <!-- Sticky Table of Contents -->
+    <aside class="legal-sidebar">
+      <div class="legal-sidebar-title">Contents</div>
+      <nav>
+        <ul class="legal-nav-list">
+          <li><a href="#priv-1" class="legal-nav-link active">1. Overview &amp; Data Roles</a></li>
+          <li><a href="#priv-2" class="legal-nav-link">2. Data We Collect</a></li>
+          <li><a href="#priv-3" class="legal-nav-link">3. Data We Never Collect</a></li>
+          <li><a href="#priv-4" class="legal-nav-link">4. Purpose of Processing</a></li>
+          <li><a href="#priv-5" class="legal-nav-link">5. Data Retention &amp; Pruning</a></li>
+          <li><a href="#priv-6" class="legal-nav-link">6. Third-Party Disclosures</a></li>
+          <li><a href="#priv-7" class="legal-nav-link">7. GDPR &amp; CCPA Rights</a></li>
+          <li><a href="#priv-8" class="legal-nav-link">8. Children's Privacy (COPPA)</a></li>
+          <li><a href="#priv-9" class="legal-nav-link">9. Data Security Safeguards</a></li>
+          <li><a href="#priv-10" class="legal-nav-link">10. Contact &amp; Erasure Requests</a></li>
+        </ul>
+      </nav>
+    </aside>
 
-  <h2>6. Children's Privacy (COPPA)</h2>
-  <p>GalixiMix is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If any such data is discovered, it is immediately deleted.</p>
+    <!-- Main Legal Content -->
+    <main class="legal-content-card">
 
-  <h2>7. Contact</h2>
-  <p>For privacy questions or data requests:</p>
-  <ul>
-    <li><strong>Discord Contact:</strong> <code>mr.galixity.</code> (ID: <code>982903360946577428</code>)</li>
-    <li><strong>Support Website:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
-    <li><strong>GitHub:</strong> <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener">https://github.com/ItsReallyGalixity/galiximix</a></li>
-  </ul>
+      <!-- Section 1 -->
+      <section id="priv-1" class="legal-section">
+        <h2><span class="legal-section-num">01.</span> Overview &amp; Data Roles</h2>
+        <p>This Privacy Policy governs the processing of data collected by <strong>GalixiMix</strong> (Discord Application ID: <code>1512878159014400120</code>) across Discord guilds, web administrative dashboards, and related services.</p>
+        <p>Under international data protection frameworks (including the European Union General Data Protection Regulation - Regulation (EU) 2016/679, the UK Data Protection Act 2018, and the California Consumer Privacy Act / CPRA):</p>
+        <ul>
+          <li><strong>Autonomous Data Roles:</strong> The Server Administrator acts as the primary operator configuring the bot within their Discord guild. The Developer operates the underlying software infrastructure and acts as an independent entity processing data solely for the requested execution of bot features.</li>
+          <li><strong>Lawful Basis for Processing:</strong> Data is processed based on <strong>Legitimate Interests</strong> (GDPR Art. 6(1)(f)) to provide bot utilities requested by server members, and <strong>Performance of Service</strong> to execute authorized commands.</li>
+        </ul>
+      </section>
+
+      <!-- Section 2 -->
+      <section id="priv-2" class="legal-section">
+        <h2><span class="legal-section-num">02.</span> Categories of Data We Collect</h2>
+        <p>We practice strict data minimization. The only data collected consists of platform snowflakes and numerical counters necessary for bot operations:</p>
+        <ul>
+          <li><strong>Platform Identifiers:</strong> Discord User IDs, Server (Guild) IDs, Channel IDs, and Role IDs to link guild configurations, XP points, and permissions;</li>
+          <li><strong>Sticky Roles:</strong> Mappings of User IDs to Role IDs to restore assigned roles when a user returns to a protected server;</li>
+          <li><strong>Leveling &amp; Reputation Records:</strong> Experience points (XP), message counts, level thresholds, and virtual guild currency counters;</li>
+          <li><strong>VoiceMaster Records:</strong> Temporary channel ownership mappings while a user is active in an automated custom voice room;</li>
+          <li><strong>Administrative Logs:</strong> Records of moderation actions (kick/ban logs, Anti-Nuke incident alerts) displayed to server administrators.</li>
+        </ul>
+      </section>
+
+      <!-- Section 3 -->
+      <section id="priv-3" class="legal-section">
+        <h2><span class="legal-section-num">03.</span> Data We Never Collect or Store</h2>
+        <div class="legal-highlight-box">
+          <p><strong>Strict Prohibition on Sensitive Data:</strong> GalixiMix does NOT collect, inspect, monetize, or permanently store:</p>
+          <ul style="margin: 8px 0 0 20px;">
+            <li>Real names, home addresses, phone numbers, or government IDs;</li>
+            <li>Credit card numbers, bank account information, or payment credentials;</li>
+            <li>Passwords, authorization tokens, or private encryption keys;</li>
+            <li>Private direct messages (DMs) between Discord users;</li>
+            <li>Biometric, facial recognition, or health data.</li>
+          </ul>
+        </div>
+        <p><strong>Ephemeral In-Memory Processing:</strong> Message text parsed during execution of commands (e.g. <code>!clean text &lt;phrase&gt;</code> or TTS voice playback) is evaluated transiently in system RAM and is <strong>never written to permanent disk storage or database records</strong>.</p>
+      </section>
+
+      <!-- Section 4 -->
+      <section id="priv-4" class="legal-section">
+        <h2><span class="legal-section-num">04.</span> Purpose &amp; Scope of Data Processing</h2>
+        <p>Collected identifiers are processed exclusively to:</p>
+        <ul>
+          <li>Execute user-invoked slash and prefix commands (including bulk cleanup via <code>!clean</code>);</li>
+          <li>Maintain server ranking leaderboards and economy progression;</li>
+          <li>Protect Discord servers from automated raid attacks via Anti-Nuke algorithms;</li>
+          <li>Authenticate server owners accessing the web management dashboard via Discord OAuth2.</li>
+        </ul>
+      </section>
+
+      <!-- Section 5 -->
+      <section id="priv-5" class="legal-section">
+        <h2><span class="legal-section-num">05.</span> Data Retention &amp; Automated Pruning Schedules</h2>
+        <p>We do not retain data longer than operationally necessary:</p>
+        <ul>
+          <li><strong>Active Server Data:</strong> Retained only while the bot remains an invited member of the Discord guild;</li>
+          <li><strong>Sticky Roles:</strong> Automatically pruned and permanently expunged after <strong>120 days</strong> of user inactivity;</li>
+          <li><strong>Temporary Voice Rooms:</strong> Instantly deleted from database records the moment the room becomes empty;</li>
+          <li><strong>Rate Limit &amp; Anti-Nuke Counters:</strong> Stored in volatile RAM caches and purged every 10 to 60 seconds;</li>
+          <li><strong>Guild Removal Purge:</strong> When the bot is kicked or removed from a guild, all associated guild tracking may be queued for permanent deletion.</li>
+        </ul>
+      </section>
+
+      <!-- Section 6 -->
+      <section id="priv-6" class="legal-section">
+        <h2><span class="legal-section-num">06.</span> Third-Party Data Sharing &amp; Non-Sale Warranty</h2>
+        <div class="legal-highlight-box">
+          <p><strong>Absolute Non-Sale Guarantee:</strong> We <strong>NEVER sell, rent, lease, monetize, or trade your personal data or Discord identifiers</strong> to data brokers, advertising networks, or third-party commercial entities.</p>
+        </div>
+        <p>Data is transferred only to essential operational infrastructure providers:</p>
+        <ul>
+          <li><strong>Discord Inc.:</strong> Interaction payloads transmitted via the official Discord Gateway and REST API;</li>
+          <li><strong>Audio Metadata Nodes:</strong> Track queries processed by Lavalink for music streaming;</li>
+          <li><strong>Synthesized Audio Nodes:</strong> Speech synthesis queries handled via Microsoft Edge-TTS or localized voice models.</li>
+        </ul>
+      </section>
+
+      <!-- Section 7 -->
+      <section id="priv-7" class="legal-section">
+        <h2><span class="legal-section-num">07.</span> International User Rights (GDPR, UK GDPR &amp; CCPA/CPRA)</h2>
+        <p>Regardless of your geographic location, we respect your international privacy rights:</p>
+        <ul>
+          <li><strong>Right of Access &amp; Portability (GDPR Art. 15 / CCPA):</strong> You may request an export of any stored identifiers associated with your Discord user account;</li>
+          <li><strong>Right to Erasure / "Right to be Forgotten" (GDPR Art. 17 / CCPA):</strong> You have the absolute right to demand the permanent deletion of your leveling XP, sticky roles, and user records;</li>
+          <li><strong>Right to Rectification (GDPR Art. 16):</strong> You may request correction of inaccurate guild records;</li>
+          <li><strong>Non-Discrimination:</strong> We never discriminate against any user for exercising statutory privacy rights.</li>
+        </ul>
+      </section>
+
+      <!-- Section 8 -->
+      <section id="priv-8" class="legal-section">
+        <h2><span class="legal-section-num">08.</span> Children's Privacy Protections (COPPA &amp; International Standards)</h2>
+        <p>GalixiMix is not directed toward, nor intended for use by, children under 13 years of age (or the minimum statutory age of digital consent in your jurisdiction). In compliance with the US Children’s Online Privacy Protection Act (COPPA) and international frameworks, we do not knowingly solicit or collect personal information from underage children. If we become aware that data has been collected from a child under the legal age, we take immediate action to expunge such data permanently.</p>
+      </section>
+
+      <!-- Section 9 -->
+      <section id="priv-9" class="legal-section">
+        <h2><span class="legal-section-num">09.</span> Technical &amp; Operational Security Safeguards</h2>
+        <p>We implement industry-standard administrative, physical, and technical security measures to protect your data:</p>
+        <ul>
+          <li><strong>Transport Layer Security:</strong> All web dashboard communications are enforced over HTTPS with TLS 1.2 / TLS 1.3 and HSTS preloading;</li>
+          <li><strong>Access Control:</strong> Administrative access to the hosting server is restricted to SSH key-based authentication with root password logins disabled;</li>
+          <li><strong>Credential Isolation:</strong> All bot tokens, API keys, and database credentials are stored in encrypted environment variables isolated from version control.</li>
+        </ul>
+      </section>
+
+      <!-- Section 10 -->
+      <section id="priv-10" class="legal-section">
+        <h2><span class="legal-section-num">10.</span> Data Controller Contact &amp; Formal Erasure Requests</h2>
+        <p>To exercise your statutory right to data access, rectification, or complete deletion, contact the developer directly:</p>
+        <ul>
+          <li><strong>Discord Contact:</strong> <code>mr.galixity.</code> (User ID: <code>982903360946577428</code>)</li>
+          <li><strong>Official Web Dashboard:</strong> <a href="https://gmix.galixityservices.xyz">https://gmix.galixityservices.xyz</a></li>
+          <li><strong>GitHub Repository:</strong> <a href="https://github.com/ItsReallyGalixity/galiximix" target="_blank" rel="noopener">https://github.com/ItsReallyGalixity/galiximix</a></li>
+          <li><strong>Direct Privacy URL:</strong> <a href="https://gmix.galixityservices.xyz/privacy">https://gmix.galixityservices.xyz/privacy</a></li>
+        </ul>
+        <p><em>All verified data deletion requests are processed and permanently purged from server databases within <strong>seven (7) business days</strong>.</em></p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Enterprise Corporate Footer -->
+  <footer class="legal-portal-footer">
+    <div>
+      &copy; 2026 GalixiMix. Developed independently by Galixity. All rights reserved.
+    </div>
+    <div style="display: flex; gap: 20px;">
+      <a href="{{ url_for('terms_page') }}">Terms of Use</a>
+      <a href="{{ url_for('privacy_page') }}">Privacy Policy</a>
+      <a href="https://github.com/ItsReallyGalixity/galiximix">GitHub</a>
+      <a href="/">Dashboard</a>
+    </div>
+  </footer>
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+// Scroll-Spy for Sticky Navigation Sidebar
+(function() {
+  const links = document.querySelectorAll('.legal-nav-link');
+  const sections = Array.from(links).map(link => {
+    const id = link.getAttribute('href').slice(1);
+    return document.getElementById(id);
+  }).filter(Boolean);
+
+  function onScroll() {
+    const scrollPos = window.scrollY + 100;
+    let current = sections[0];
+    for (let i = 0; i < sections.length; i++) {
+      if (sections[i].offsetTop <= scrollPos) {
+        current = sections[i];
+      }
+    }
+    if (current) {
+      links.forEach(l => {
+        if (l.getAttribute('href') === '#' + current.id) {
+          l.classList.add('active');
+        } else {
+          l.classList.remove('active');
+        }
+      });
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+})();
+</script>
 {% endblock %}
