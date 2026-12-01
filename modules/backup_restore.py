@@ -93,7 +93,7 @@ class BackupConfig:
         "encrypt_backups": False,
         "encryption_password": None,
         "backup_notifications_channel": None,
-        "include_messages_in_backup": False,
+        "include_messages_in_backup": True,
         "max_messages_per_channel": 0,
         "max_attachment_mb": 25,
         "exclude_patterns": [
@@ -1120,7 +1120,7 @@ class BackupSettingsView(ui.View):
     @ui.button(label="Toggle Messages & Files", style=disnake.ButtonStyle.secondary, row=0)
     async def toggle_messages(self, button: ui.Button, interaction: disnake.Interaction):
         config = BackupConfig.get_guild_config(interaction.guild_id)
-        new_val = not bool(config.get("include_messages_in_backup", False))
+        new_val = not bool(config.get("include_messages_in_backup", True))
         BackupConfig.update_guild_config(interaction.guild_id, {"include_messages_in_backup": new_val})
         state = "✅ Enabled" if new_val else "❌ Disabled"
         await interaction.response.send_message(
@@ -1133,7 +1133,7 @@ class BackupSettingsView(ui.View):
         engine = BackupEngine(self.cog.bot)
         guild = interaction.guild
         config = BackupConfig.get_guild_config(interaction.guild_id)
-        include_msgs = bool(config.get("include_messages_in_backup", False))
+        include_msgs = bool(config.get("include_messages_in_backup", True))
         extra_payload = {
             "guild_structure": await self.cog._snapshot_guild_structure(guild),
             "owner_user_id": interaction.user.id,
@@ -2886,6 +2886,31 @@ class BackupRestore(commands.Cog):
         finally:
             if antinuke and hasattr(antinuke, "end_maintenance"):
                 antinuke.end_maintenance(guild.id)
+
+    async def _restore_messages_with_antinuke_paused(
+        self,
+        guild: disnake.Guild,
+        filepath: Path,
+        *,
+        channel_by_name: Optional[Dict[str, Any]] = None,
+        target_channel: Optional[disnake.TextChannel] = None,
+        only_channel_names: Optional[set] = None,
+    ) -> Dict[str, int]:
+        """Restore messages & files while pausing AntiNuke so temporary restore webhooks don't trip it."""
+        antinuke = self.bot.get_cog("AntiNuke")
+        if antinuke and hasattr(antinuke, "begin_maintenance"):
+            antinuke.begin_maintenance(guild.id)
+        try:
+            return await self._restore_messages_and_files(
+                guild,
+                filepath,
+                channel_by_name=channel_by_name,
+                target_channel=target_channel,
+                only_channel_names=only_channel_names,
+            )
+        finally:
+            if antinuke and hasattr(antinuke, "end_maintenance"):
+                antinuke.end_maintenance(guild.id)
     
     # ----------------- Backup Commands -----------------
     
@@ -2919,12 +2944,17 @@ class BackupRestore(commands.Cog):
     @backup_group.command(name="create")
     @commands.has_guild_permissions(administrator=True)
     async def backup_create(self, ctx, format:
-        str = "json"):
-        """Create a new backup, then push it to global storage. Formats: json, zip, full (includes all messages & files)"""
+        str = "full"):
+        """Create a new backup (includes all messages & sent files by default), then push to global storage. Pass 'nomessages' for structure-only."""
         config = BackupConfig.get_guild_config(ctx.guild.id)
-        fmt_arg = (format or "json").lower()
-        include_messages = fmt_arg in ("full", "messages", "all") or bool(config.get("include_messages_in_backup", False))
-        fmt = BackupFormat.ZIP if (fmt_arg in ("zip", "full", "messages", "all") or include_messages) else BackupFormat.JSON
+        fmt_arg = (format or "full").lower()
+        if fmt_arg in ("nomessages", "structure", "nomsg"):
+            include_messages = False
+        elif fmt_arg in ("full", "messages", "all", "zip"):
+            include_messages = True
+        else:
+            include_messages = bool(config.get("include_messages_in_backup", True))
+        fmt = BackupFormat.ZIP if (include_messages or fmt_arg == "zip") else BackupFormat.JSON
 
         if include_messages:
             await ctx.send("🔄 Creating full backup (structure + all messages & sent files). This may take a few minutes...")
@@ -3122,7 +3152,7 @@ class BackupRestore(commands.Cog):
                         return
                     msg_part = ""
                     if has_messages:
-                        mstats = await self._restore_messages_and_files(ctx.guild, filepath)
+                        mstats = await self._restore_messages_with_antinuke_paused(ctx.guild, filepath)
                         msg_part = (
                             f", messages restored: {mstats['messages_restored']} "
                             f"(failed: {mstats['messages_failed']}), "
@@ -3151,7 +3181,7 @@ class BackupRestore(commands.Cog):
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
                 elif has_messages:
                     await ctx.send("💬 Restoring backed-up messages and files...")
-                    mstats = await self._restore_messages_and_files(ctx.guild, filepath)
+                    mstats = await self._restore_messages_with_antinuke_paused(ctx.guild, filepath)
                     await self._notify_restore_completion(
                         ctx.guild,
                         ctx.author,
@@ -3332,7 +3362,7 @@ class BackupRestore(commands.Cog):
         )
         embed.add_field(
             name="Include Messages & Files",
-            value="✅ Enabled" if config.get("include_messages_in_backup") else "❌ Disabled"
+            value="✅ Enabled" if config.get("include_messages_in_backup", True) else "❌ Disabled"
         )
         
         view = BackupSettingsView(self)
@@ -3341,22 +3371,42 @@ class BackupRestore(commands.Cog):
     @backup_group.command(name="export")
     @commands.has_guild_permissions(administrator=True)
     async def backup_export(self, ctx, format:
-        str = "xenos"):
-        """Export a portable Galix backup. Formats: json, zip"""
-        await ctx.send("🔄 Creating export, please wait...")
+        str = "zip"):
+        """Export a portable Galix backup (includes all messages & sent files by default). Pass 'nomessages' for structure-only."""
+        fmt_arg = (format or "zip").lower()
+        config = BackupConfig.get_guild_config(ctx.guild.id)
+        include_messages = fmt_arg not in ("nomessages", "structure", "nomsg") and bool(config.get("include_messages_in_backup", True))
+        await ctx.send(
+            "🔄 Creating full portable export (structure + all messages & sent files), please wait..."
+            if include_messages
+            else "🔄 Creating export, please wait..."
+        )
         
         try:
             server_blueprint = await self._snapshot_guild_structure(ctx.guild)
-            extra_payload = {
+            extra_payload: Dict[str, Any] = {
                 "server_blueprint": server_blueprint,
                 "guild_structure": server_blueprint,
                 "owner_user_id": ctx.author.id,
             }
+            msg_summary = None
+            if include_messages:
+                limit_cfg = int(config.get("max_messages_per_channel", 0) or 0) or None
+                max_mb = int(config.get("max_attachment_mb", 25) or 25)
+                msg_archive, blobs = await self._snapshot_messages_and_files(
+                    ctx.guild,
+                    limit_per_channel=limit_cfg,
+                    max_attachment_mb=max_mb,
+                )
+                extra_payload["messages_archive"] = msg_archive
+                extra_payload["_attachment_blobs"] = blobs
+                msg_summary = msg_archive.get("summary", {})
+            use_zip = include_messages or fmt_arg == "zip"
             path = await asyncio.to_thread(
                 self.engine.create_backup,
                 ctx.guild.id,
-                BackupFormat.ZIP if format.lower() == "zip" else BackupFormat.JSON,
-                6,
+                BackupFormat.ZIP if use_zip else BackupFormat.JSON,
+                config.get("compression_level", 6),
                 None,
                 extra_payload,
             )
@@ -3365,17 +3415,34 @@ class BackupRestore(commands.Cog):
                 # Move to exports directory
                 exports_dir = self.engine._get_exports_dir()
                 timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-                export_ext = "zip" if format.lower() == "zip" else "json"
+                export_ext = "zip" if use_zip else "json"
                 export_name = f"export_{ctx.guild.id}_{timestamp}.{export_ext}"
                 export_path = exports_dir / export_name
                 
                 shutil.copy(path, export_path)
-                path.unlink()  # Remove from backups
-                
-                await ctx.send(
-                    f"✅ Export created: **{export_name}**",
-                    file=disnake.File(export_path)
-                )
+                file_size = export_path.stat().st_size
+                max_upload = int(getattr(ctx.guild, "filesize_limit", 8 * 1024 * 1024) or (8 * 1024 * 1024))
+                msg_note = ""
+                if msg_summary:
+                    msg_note = (
+                        f"\n💬 Messages: {msg_summary.get('total_messages', 0)} | "
+                        f"📎 Files: {msg_summary.get('total_attachments', 0)} "
+                        f"({self._format_size(msg_summary.get('total_attachment_bytes', 0))})"
+                    )
+                if file_size <= max_upload:
+                    path.unlink()  # Remove temporary copy from backups
+                    await ctx.send(
+                        f"✅ Export created: **{export_name}** ({self._format_size(file_size)}){msg_note}",
+                        file=disnake.File(export_path)
+                    )
+                else:
+                    backup_id = await asyncio.to_thread(self.engine.push_to_global, ctx.guild.id, path.name, export_name, ctx.author.id)
+                    path.unlink()
+                    await ctx.send(
+                        f"✅ Export created: **{export_name}** ({self._format_size(file_size)}){msg_note}\n"
+                        f"⚠️ Too large to attach directly in Discord (limit: {self._format_size(max_upload)}).\n"
+                        + (f"🌐 Saved to global storage! Restore anywhere with `!backup global restore {backup_id}`." if backup_id else "Saved on server exports.")
+                    )
             else:
                 await ctx.send("❌ No server data found to export.", delete_after=10)
         
@@ -3672,7 +3739,7 @@ class BackupRestore(commands.Cog):
 
         status_msg = await ctx.send("🔄 Restoring messages and files via webhooks. This may take a few minutes...")
         try:
-            mstats = await self._restore_messages_and_files(
+            mstats = await self._restore_messages_with_antinuke_paused(
                 ctx.guild,
                 filepath,
                 target_channel=target_channel,
@@ -3935,7 +4002,7 @@ class BackupRestore(commands.Cog):
                     stats = await self._apply_guild_structure_with_antinuke_paused(ctx.guild, structure_payload, keep_channel_id=None)
                     msg_part = ""
                     if has_messages:
-                        mstats = await self._restore_messages_and_files(ctx.guild, path)
+                        mstats = await self._restore_messages_with_antinuke_paused(ctx.guild, path)
                         msg_part = (
                             f", messages restored: {mstats['messages_restored']} "
                             f"(failed: {mstats['messages_failed']}), "
@@ -3962,7 +4029,7 @@ class BackupRestore(commands.Cog):
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
                 elif has_messages:
                     await ctx.send("💬 Restoring backed-up messages and files...")
-                    mstats = await self._restore_messages_and_files(ctx.guild, path)
+                    mstats = await self._restore_messages_with_antinuke_paused(ctx.guild, path)
                     await self._notify_restore_completion(
                         ctx.guild,
                         ctx.author,
