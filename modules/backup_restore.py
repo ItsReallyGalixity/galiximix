@@ -1,4 +1,5 @@
 import os
+import io
 import shutil
 import zipfile
 import base64
@@ -92,6 +93,9 @@ class BackupConfig:
         "encrypt_backups": False,
         "encryption_password": None,
         "backup_notifications_channel": None,
+        "include_messages_in_backup": False,
+        "max_messages_per_channel": 0,
+        "max_attachment_mb": 25,
         "exclude_patterns": [
             "*.tmp",
             "*.log",
@@ -284,6 +288,10 @@ class BackupEngine:
                 data["guild_structure"] = data["server_blueprint"]
             elif data.get("guild_structure") and not data.get("server_blueprint"):
                 data["server_blueprint"] = data["guild_structure"]
+            # Binary attachment blobs require ZIP format so backups stay compact and binary-safe.
+            if data.get("_attachment_blobs") or data.get("messages_archive"):
+                if format == BackupFormat.JSON:
+                    format = BackupFormat.ZIP
         
         timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
         
@@ -303,8 +311,9 @@ class BackupEngine:
         filepath = backups_dir / filename
         
         try:
+            serializable = {k: v for k, v in data.items() if k != "_attachment_blobs"}
             with open(filepath, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
+                json.dump(serializable, f, indent=2)
             return filepath
         except Exception as e:
             logger.error(f"Failed to create JSON backup: {e}")
@@ -313,21 +322,26 @@ class BackupEngine:
     def _create_zip_backup(self, guild_id: int, data: Dict, timestamp: str, compression: int) -> Optional[Path]:
         """Create ZIP format backup."""
         backups_dir = self._get_backups_dir(guild_id)
-        filename = f"backup_{guild_id}_{timestamp}.zip"
+        prefix = data.get("_filename_prefix", "backup")
+        filename = f"{prefix}_{guild_id}_{timestamp}.zip"
         filepath = backups_dir / filename
         
         try:
             with zipfile.ZipFile(filepath, "w", compression=zipfile.ZIP_DEFLATED, 
                                 compresslevel=compression) as zf:
                 # Write metadata
-                metadata_json = json.dumps({
+                msg_archive = data.get("messages_archive")
+                meta_payload = {
                     "format": data["format"],
                     "source_guild_id": data["source_guild_id"],
                     "owner_user_id": data.get("owner_user_id"),
                     "timestamp": data["timestamp"],
                     "bot_version": data["bot_version"],
-                    "metadata": data["metadata"]
-                }, indent=2)
+                    "metadata": data["metadata"],
+                }
+                if isinstance(msg_archive, dict):
+                    meta_payload["messages_summary"] = msg_archive.get("summary", {})
+                metadata_json = json.dumps(meta_payload, indent=2)
                 zf.writestr("metadata.json", metadata_json)
                 
                 # Write files
@@ -350,6 +364,16 @@ class BackupEngine:
                 # Write richer structure payload under the explicit export name.
                 if data.get("server_blueprint"):
                     zf.writestr("server_blueprint.json", json.dumps(data["server_blueprint"], indent=2))
+
+                # Write message & attachment archive
+                if msg_archive:
+                    zf.writestr("messages_archive.json", json.dumps(msg_archive, indent=2))
+
+                # Write binary attachment blobs directly into ZIP (no base64 bloat)
+                attachment_blobs = data.get("_attachment_blobs") or {}
+                for zip_path, blob in attachment_blobs.items():
+                    if isinstance(blob, (bytes, bytearray)):
+                        zf.writestr(zip_path, bytes(blob))
             
             return filepath
         except Exception as e:
@@ -427,7 +451,16 @@ class BackupEngine:
             
             elif filepath.suffix == ".zip":
                 with zipfile.ZipFile(filepath, "r") as zf:
-                    result["file_count"] = len([n for n in zf.namelist() if n.startswith("data/")])
+                    names = zf.namelist()
+                    result["file_count"] = len([n for n in names if n.startswith("data/")])
+                    result["attachment_count"] = len([n for n in names if n.startswith("attachments/")])
+                    result["has_messages"] = "messages_archive.json" in names
+                    if "messages_archive.json" in names:
+                        try:
+                            m_data = json.loads(zf.read("messages_archive.json"))
+                            result["message_count"] = int((m_data.get("summary") or {}).get("total_messages", 0))
+                        except Exception:
+                            pass
                     result["total_size"] = sum(info.file_size for info in zf.infolist())
                     result["valid"] = zf.testzip() is None
                     result["format"] = "zip"
@@ -863,7 +896,12 @@ class BackupEngine:
             if filepath.suffix.lower() == ".zip":
                 with zipfile.ZipFile(filepath, "r") as zf:
                     names = set(zf.namelist())
-                    is_galix = "metadata.json" in names or "server_blueprint.json" in names or "guild_structure.json" in names
+                    is_galix = (
+                        "metadata.json" in names
+                        or "server_blueprint.json" in names
+                        or "guild_structure.json" in names
+                        or "messages_archive.json" in names
+                    )
                     if is_galix:
                         out_path = backups_dir / f"imported_{target_guild_id}_{timestamp}.zip"
                         shutil.copy2(filepath, out_path)
@@ -1079,20 +1117,42 @@ class BackupSettingsView(ui.View):
         BackupConfig.update_guild_config(interaction.guild_id, {"auto_backup_enabled": False})
         await interaction.response.send_message("❌ Auto-backup disabled!", ephemeral=True)
     
+    @ui.button(label="Toggle Messages & Files", style=disnake.ButtonStyle.secondary, row=0)
+    async def toggle_messages(self, button: ui.Button, interaction: disnake.Interaction):
+        config = BackupConfig.get_guild_config(interaction.guild_id)
+        new_val = not bool(config.get("include_messages_in_backup", False))
+        BackupConfig.update_guild_config(interaction.guild_id, {"include_messages_in_backup": new_val})
+        state = "✅ Enabled" if new_val else "❌ Disabled"
+        await interaction.response.send_message(
+            f"{state} — Including all messages & sent files in `!backup create`.", ephemeral=True
+        )
+    
     @ui.button(label="Create Backup Now", style=disnake.ButtonStyle.primary, row=1)
     async def create_backup(self, button: ui.Button, interaction: disnake.Interaction):
         await interaction.response.defer(ephemeral=True)
         engine = BackupEngine(self.cog.bot)
         guild = interaction.guild
+        config = BackupConfig.get_guild_config(interaction.guild_id)
+        include_msgs = bool(config.get("include_messages_in_backup", False))
         extra_payload = {
             "guild_structure": await self.cog._snapshot_guild_structure(guild),
             "owner_user_id": interaction.user.id,
         } if guild else {"owner_user_id": interaction.user.id}
+        fmt = BackupFormat.JSON
+        if guild and include_msgs:
+            msg_archive, blobs = await self.cog._snapshot_messages_and_files(
+                guild,
+                limit_per_channel=int(config.get("max_messages_per_channel", 0) or 0) or None,
+                max_attachment_mb=int(config.get("max_attachment_mb", 25) or 25),
+            )
+            extra_payload["messages_archive"] = msg_archive
+            extra_payload["_attachment_blobs"] = blobs
+            fmt = BackupFormat.ZIP
         path = await asyncio.to_thread(
             engine.create_backup,
             interaction.guild_id,
-            BackupFormat.JSON,
-            6,
+            fmt,
+            config.get("compression_level", 6),
             None,
             extra_payload,
         )
@@ -1727,6 +1787,404 @@ class BackupRestore(commands.Cog):
             logger.warning("Failed to load guild structure from backup %s: %s", filepath, e)
 
         return None
+
+    @staticmethod
+    def _load_messages_archive_from_backup(filepath: Path) -> Optional[Dict[str, Any]]:
+        """Load messages_archive.json payload from a json/zip backup file."""
+        try:
+            if filepath.suffix.lower() == ".json":
+                with open(filepath, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                return data.get("messages_archive")
+            if filepath.suffix.lower() == ".zip":
+                with zipfile.ZipFile(filepath, "r") as zf:
+                    if "messages_archive.json" in zf.namelist():
+                        with zf.open("messages_archive.json") as mf:
+                            return json.loads(mf.read())
+        except Exception as e:
+            logger.warning("Failed to load messages archive from backup %s: %s", filepath, e)
+        return None
+
+    @staticmethod
+    def _sanitize_webhook_name(raw_name: str) -> str:
+        """Ensure a webhook display name complies with Discord's username rules."""
+        name = (raw_name or "User").strip()
+        # Discord forbids "discord" or "clyde" (case-insensitive) in webhook usernames.
+        name = re.sub(r"(?i)discord", "disc0rd", name)
+        name = re.sub(r"(?i)clyde", "clyd3", name)
+        if len(name) < 2:
+            name = f"{name}_" if name else "User"
+        return name[:80]
+
+    # Safety cap for total attachment bytes in a single backup (500 MB) so one guild
+    # cannot exhaust host RAM/disk.
+    _MAX_TOTAL_ATTACHMENT_BYTES = 500 * 1024 * 1024
+
+    async def _snapshot_messages_and_files(
+        self,
+        guild: disnake.Guild,
+        *,
+        limit_per_channel: Optional[int] = None,
+        max_attachment_mb: int = 25,
+    ) -> tuple[Dict[str, Any], Dict[str, bytes]]:
+        """Capture all messages and attached files across readable text channels and threads.
+
+        Returns ``(messages_archive_dict, attachment_blobs_dict)`` where
+        ``attachment_blobs_dict`` maps ZIP-internal paths (``attachments/...``) to raw bytes.
+        """
+        me = guild.me or guild.get_member(self.bot.user.id)
+        max_file_bytes = max(1, int(max_attachment_mb)) * 1024 * 1024
+        attachment_blobs: Dict[str, bytes] = {}
+        total_attachment_bytes = 0
+        total_messages = 0
+        total_attachments = 0
+        skipped_attachments = 0
+        channels_payload: List[Dict[str, Any]] = []
+        threads_backed_up = 0
+
+        async def _capture_stream(container, channel_id_for_path: int) -> List[Dict[str, Any]]:
+            nonlocal total_attachment_bytes, total_messages, total_attachments, skipped_attachments
+            msgs: List[Dict[str, Any]] = []
+            try:
+                async for msg in container.history(limit=limit_per_channel, oldest_first=True):
+                    rich_embeds = [
+                        e.to_dict() for e in (msg.embeds or [])
+                        if getattr(e, "type", "rich") == "rich"
+                    ]
+                    att_entries: List[Dict[str, Any]] = []
+                    for idx, att in enumerate(msg.attachments or []):
+                        safe_name = _safe_upload_name(att.filename)
+                        entry: Dict[str, Any] = {
+                            "filename": att.filename or safe_name,
+                            "safe_filename": safe_name,
+                            "size": int(att.size or 0),
+                            "content_type": getattr(att, "content_type", None),
+                            "spoiler": bool(att.is_spoiler()) if hasattr(att, "is_spoiler") else False,
+                            "url": att.url,
+                            "zip_path": None,
+                        }
+                        if (
+                            entry["size"] <= max_file_bytes
+                            and (total_attachment_bytes + entry["size"]) <= self._MAX_TOTAL_ATTACHMENT_BYTES
+                        ):
+                            try:
+                                blob = await att.read()
+                                if blob and len(blob) <= max_file_bytes:
+                                    zip_path = f"attachments/{channel_id_for_path}/{msg.id}_{idx}_{safe_name}"
+                                    attachment_blobs[zip_path] = blob
+                                    entry["zip_path"] = zip_path
+                                    entry["size"] = len(blob)
+                                    total_attachment_bytes += len(blob)
+                                    total_attachments += 1
+                                else:
+                                    entry["skipped_reason"] = "empty_or_too_large"
+                                    skipped_attachments += 1
+                            except Exception as ex:
+                                entry["skipped_reason"] = f"download_failed: {ex}"
+                                skipped_attachments += 1
+                        else:
+                            entry["skipped_reason"] = "size_limit"
+                            skipped_attachments += 1
+                        att_entries.append(entry)
+
+                    content = msg.content or ""
+                    if not content and not rich_embeds and not att_entries:
+                        continue
+
+                    author = msg.author
+                    avatar_url = None
+                    try:
+                        if getattr(author, "display_avatar", None):
+                            avatar_url = str(author.display_avatar.url)
+                    except Exception:
+                        avatar_url = None
+
+                    msgs.append({
+                        "id": str(msg.id),
+                        "author_id": str(getattr(author, "id", "")),
+                        "author_name": getattr(author, "name", "User"),
+                        "author_display_name": getattr(author, "display_name", getattr(author, "name", "User")),
+                        "author_avatar_url": avatar_url,
+                        "author_bot": bool(getattr(author, "bot", False)),
+                        "content": content,
+                        "created_at": msg.created_at.isoformat() if getattr(msg, "created_at", None) else None,
+                        "pinned": bool(getattr(msg, "pinned", False)),
+                        "embeds": rich_embeds,
+                        "attachments": att_entries,
+                    })
+                    total_messages += 1
+            except Exception as e:
+                logger.warning("Failed reading history for %s (%s): %s", getattr(container, "name", "?"), getattr(container, "id", "?"), e)
+            return msgs
+
+        for ch in sorted(guild.text_channels, key=lambda c: c.position):
+            if me:
+                perms = ch.permissions_for(me)
+                if not (perms.view_channel and perms.read_message_history):
+                    continue
+
+            ch_messages = await _capture_stream(ch, ch.id)
+
+            # Capture active and archived public threads in this channel
+            threads_list: List[Dict[str, Any]] = []
+            seen_thread_ids = set()
+            candidate_threads = list(getattr(ch, "threads", []) or [])
+            try:
+                async for th in ch.archived_threads(limit=None):
+                    candidate_threads.append(th)
+            except Exception:
+                pass
+
+            for th in candidate_threads:
+                if th.id in seen_thread_ids:
+                    continue
+                seen_thread_ids.add(th.id)
+                th_msgs = await _capture_stream(th, th.id)
+                if th_msgs:
+                    threads_list.append({
+                        "id": str(th.id),
+                        "name": th.name,
+                        "archived": bool(getattr(th, "archived", False)),
+                        "locked": bool(getattr(th, "locked", False)),
+                        "messages": th_msgs,
+                    })
+                    threads_backed_up += 1
+
+            if ch_messages or threads_list:
+                channels_payload.append({
+                    "channel_id": str(ch.id),
+                    "channel_name": ch.name,
+                    "category_name": ch.category.name if ch.category else None,
+                    "messages": ch_messages,
+                    "threads": threads_list,
+                })
+
+        archive = {
+            "schema": 1,
+            "guild_id": str(guild.id),
+            "guild_name": guild.name,
+            "captured_at": datetime.utcnow().isoformat() + "Z",
+            "limit_per_channel": limit_per_channel,
+            "summary": {
+                "channels_backed_up": len(channels_payload),
+                "threads_backed_up": threads_backed_up,
+                "total_messages": total_messages,
+                "total_attachments": total_attachments,
+                "skipped_attachments": skipped_attachments,
+                "total_attachment_bytes": total_attachment_bytes,
+            },
+            "channels": channels_payload,
+        }
+        return archive, attachment_blobs
+
+    async def _restore_messages_and_files(
+        self,
+        guild: disnake.Guild,
+        filepath: Path,
+        *,
+        channel_by_name: Optional[Dict[str, Any]] = None,
+        target_channel: Optional[disnake.TextChannel] = None,
+    ) -> Dict[str, int]:
+        """Restore backed-up messages and attached files into guild channels via webhooks (with send fallback)."""
+        stats = {
+            "channels_restored": 0,
+            "threads_restored": 0,
+            "messages_restored": 0,
+            "messages_failed": 0,
+            "files_restored": 0,
+            "files_skipped": 0,
+        }
+        archive = await asyncio.to_thread(self._load_messages_archive_from_backup, filepath)
+        if not archive or not isinstance(archive.get("channels"), list):
+            return stats
+
+        me = guild.me or guild.get_member(self.bot.user.id)
+        if not me:
+            return stats
+
+        max_upload = int(getattr(guild, "filesize_limit", 8 * 1024 * 1024) or (8 * 1024 * 1024))
+        is_zip = filepath.suffix.lower() == ".zip"
+        zf_ctx = zipfile.ZipFile(filepath, "r") if is_zip else None
+        zf_names = set(zf_ctx.namelist()) if zf_ctx else set()
+
+        live_channels: Dict[str, disnake.TextChannel] = {}
+        if channel_by_name:
+            for nm, ch in channel_by_name.items():
+                if isinstance(ch, disnake.TextChannel):
+                    live_channels[nm] = ch
+        for ch in guild.text_channels:
+            live_channels.setdefault(ch.name, ch)
+
+        def _build_files_and_notes(msg_data: Dict[str, Any]) -> tuple[List[disnake.File], List[str]]:
+            files: List[disnake.File] = []
+            notes: List[str] = []
+            for att in msg_data.get("attachments", []) or []:
+                zip_path = att.get("zip_path")
+                fname = att.get("filename") or att.get("safe_filename") or "file.bin"
+                spoiler = bool(att.get("spoiler", False))
+                blob: Optional[bytes] = None
+                if zip_path and zf_ctx and zip_path in zf_names:
+                    try:
+                        blob = zf_ctx.read(zip_path)
+                    except Exception:
+                        blob = None
+                elif att.get("content_b64"):
+                    try:
+                        blob = base64.b64decode(att["content_b64"])
+                    except Exception:
+                        blob = None
+
+                if blob and len(blob) <= max_upload and len(files) < 10:
+                    files.append(disnake.File(io.BytesIO(blob), filename=fname, spoiler=spoiler))
+                    stats["files_restored"] += 1
+                else:
+                    stats["files_skipped"] += 1
+                    fallback_url = att.get("url")
+                    if fallback_url:
+                        notes.append(f"[Attachment: {fname}]({fallback_url})")
+                    else:
+                        notes.append(f"[Attachment skipped: {fname}]")
+            return files, notes
+
+        def _build_embeds(msg_data: Dict[str, Any]) -> List[disnake.Embed]:
+            out: List[disnake.Embed] = []
+            for ed in (msg_data.get("embeds") or [])[:10]:
+                try:
+                    out.append(disnake.Embed.from_dict(ed))
+                except Exception:
+                    continue
+            return out
+
+        async def _replay_messages(
+            ch: disnake.TextChannel,
+            messages: List[Dict[str, Any]],
+            *,
+            webhook: Optional[disnake.Webhook],
+            thread: Optional[disnake.Thread] = None,
+        ) -> None:
+            for msg_data in messages:
+                files, notes = _build_files_and_notes(msg_data)
+                embeds = _build_embeds(msg_data)
+                content = msg_data.get("content") or ""
+                if notes:
+                    suffix = "\n".join(notes)
+                    content = f"{content}\n{suffix}" if content else suffix
+                if len(content) > 2000:
+                    content = content[:1997] + "..."
+                if not content and not embeds and not files:
+                    continue
+
+                author_display = self._sanitize_webhook_name(
+                    msg_data.get("author_display_name") or msg_data.get("author_name") or "User"
+                )
+                avatar_url = msg_data.get("author_avatar_url") or None
+                created_at = (msg_data.get("created_at") or "")[:16].replace("T", " ")
+
+                sent_msg = None
+                try:
+                    if webhook is not None:
+                        send_kwargs: Dict[str, Any] = {
+                            "content": content or None,
+                            "username": author_display,
+                            "avatar_url": avatar_url,
+                            "embeds": embeds,
+                            "files": files,
+                            "allowed_mentions": disnake.AllowedMentions.none(),
+                            "wait": True,
+                        }
+                        if thread is not None:
+                            send_kwargs["thread"] = thread
+                        sent_msg = await self._retry_discord_action(
+                            lambda kw=send_kwargs: webhook.send(**kw),
+                            attempts=3,
+                            delay=1.2,
+                        )
+                    else:
+                        dest = thread if thread is not None else ch
+                        header = f"**{author_display}**" + (f" *({created_at} UTC)*" if created_at else "")
+                        fallback_content = f"{header}\n{content}" if content else header
+                        if len(fallback_content) > 2000:
+                            fallback_content = fallback_content[:1997] + "..."
+                        sent_msg = await self._retry_discord_action(
+                            lambda: dest.send(
+                                content=fallback_content,
+                                embeds=embeds,
+                                files=files,
+                                allowed_mentions=disnake.AllowedMentions.none(),
+                            ),
+                            attempts=3,
+                            delay=1.2,
+                        )
+                    stats["messages_restored"] += 1
+                    if msg_data.get("pinned") and sent_msg is not None:
+                        try:
+                            await sent_msg.pin()
+                        except Exception:
+                            pass
+                except Exception as ex:
+                    stats["messages_failed"] += 1
+                    logger.info("Failed restoring message in #%s: %s", ch.name, ex)
+                await asyncio.sleep(0.55)
+
+        try:
+            for ch_entry in archive.get("channels", []):
+                ch_name = ch_entry.get("channel_name") or "restored-channel"
+                ch = target_channel if target_channel is not None else live_channels.get(ch_name)
+                if ch is None and me.guild_permissions.manage_channels:
+                    try:
+                        ch = await guild.create_text_channel(name=ch_name, reason="Backup restore - messages")
+                        live_channels[ch.name] = ch
+                    except Exception:
+                        continue
+                if ch is None:
+                    continue
+
+                perms = ch.permissions_for(me)
+                if not (perms.view_channel and perms.send_messages):
+                    continue
+
+                webhook: Optional[disnake.Webhook] = None
+                if perms.manage_webhooks:
+                    try:
+                        webhook = await ch.create_webhook(name="GalixMix Restore")
+                    except Exception:
+                        webhook = None
+
+                try:
+                    msgs = ch_entry.get("messages") or []
+                    if msgs:
+                        await _replay_messages(ch, msgs, webhook=webhook)
+                        stats["channels_restored"] += 1
+
+                    for th_entry in ch_entry.get("threads") or []:
+                        th_msgs = th_entry.get("messages") or []
+                        if not th_msgs:
+                            continue
+                        try:
+                            th_name = (th_entry.get("name") or "restored-thread")[:100]
+                            restored_th = await ch.create_thread(
+                                name=th_name,
+                                type=disnake.ChannelType.public_thread,
+                                reason="Backup restore - thread messages",
+                            )
+                            await _replay_messages(ch, th_msgs, webhook=webhook, thread=restored_th)
+                            stats["threads_restored"] += 1
+                        except Exception as ex:
+                            logger.info("Failed restoring thread %s in #%s: %s", th_entry.get("name"), ch.name, ex)
+                finally:
+                    if webhook is not None:
+                        try:
+                            await webhook.delete(reason="Backup restore complete")
+                        except Exception:
+                            pass
+        finally:
+            if zf_ctx is not None:
+                try:
+                    zf_ctx.close()
+                except Exception:
+                    pass
+
+        return stats
 
     async def _notify_restore_completion(self, guild:
         disnake.Guild, user: disnake.abc.User, message: str) -> None:
@@ -2434,7 +2892,9 @@ class BackupRestore(commands.Cog):
             description="Manage server backups",
             color=disnake.Color.blurple()
         )
-        embed.add_field(name="`!backup create`", value="Create a new backup")
+        embed.add_field(name="`!backup create [json|zip|full]`", value="Create a backup (`full` includes all messages & sent files)")
+        embed.add_field(name="`!backup messages backup [limit]`", value="Backup all channel/thread messages and sent files")
+        embed.add_field(name="`!backup messages restore <file_or_id> [#ch]`", value="Restore backed-up messages and files")
         embed.add_field(name="`!backup list`", value="List local and global backups")
         embed.add_field(name="`!backup restore <file_or_id>`", value="Restore from a local file or global backup ID")
         embed.add_field(name="`!backup verify <file_or_id>`", value="Verify backup integrity")
@@ -2454,18 +2914,33 @@ class BackupRestore(commands.Cog):
     @commands.has_guild_permissions(administrator=True)
     async def backup_create(self, ctx, format:
         str = "json"):
-        """Create a new backup, then push it to global storage. Formats: json, zip"""
-        await ctx.send("🔄 Creating backup, please wait...")
-        
-        fmt = BackupFormat.JSON
-        if format.lower() == "zip":
-            fmt = BackupFormat.ZIP
-        
+        """Create a new backup, then push it to global storage. Formats: json, zip, full (includes all messages & files)"""
         config = BackupConfig.get_guild_config(ctx.guild.id)
-        extra_payload = {
+        fmt_arg = (format or "json").lower()
+        include_messages = fmt_arg in ("full", "messages", "all") or bool(config.get("include_messages_in_backup", False))
+        fmt = BackupFormat.ZIP if (fmt_arg in ("zip", "full", "messages", "all") or include_messages) else BackupFormat.JSON
+
+        if include_messages:
+            await ctx.send("🔄 Creating full backup (structure + all messages & sent files). This may take a few minutes...")
+        else:
+            await ctx.send("🔄 Creating backup, please wait...")
+        
+        extra_payload: Dict[str, Any] = {
             "guild_structure": await self._snapshot_guild_structure(ctx.guild),
             "owner_user_id": ctx.author.id,
         }
+        msg_summary: Optional[Dict[str, Any]] = None
+        if include_messages:
+            limit_cfg = int(config.get("max_messages_per_channel", 0) or 0) or None
+            max_mb = int(config.get("max_attachment_mb", 25) or 25)
+            msg_archive, blobs = await self._snapshot_messages_and_files(
+                ctx.guild,
+                limit_per_channel=limit_cfg,
+                max_attachment_mb=max_mb,
+            )
+            extra_payload["messages_archive"] = msg_archive
+            extra_payload["_attachment_blobs"] = blobs
+            msg_summary = msg_archive.get("summary", {})
         
         try:
             path = await asyncio.to_thread(
@@ -2486,15 +2961,24 @@ class BackupRestore(commands.Cog):
                 )
 
                 backup_id = await asyncio.to_thread(self.engine.push_to_global, ctx.guild.id, path.name, None, ctx.author.id)
+                msg_line = ""
+                if msg_summary:
+                    msg_line = (
+                        f"\n💬 **Messages backed up:** {msg_summary.get('total_messages', 0)} "
+                        f"across {msg_summary.get('channels_backed_up', 0)} channel(s) & {msg_summary.get('threads_backed_up', 0)} thread(s)"
+                        f"\n📎 **Files backed up:** {msg_summary.get('total_attachments', 0)} "
+                        f"({self._format_size(msg_summary.get('total_attachment_bytes', 0))})"
+                    )
                 if backup_id:
                     await ctx.send(
                         f"✅ Backup pushed to global storage.\n"
-                        f"ID: {backup_id}\n"
-                        f"Use !backup global restore {backup_id} in any server to apply it."
+                        f"ID: `{backup_id}`\n"
+                        f"File: `{path.name}` ({self._format_size(path.stat().st_size)}){msg_line}\n"
+                        f"Use `!backup global restore {backup_id}` in any server to apply it."
                     )
                     logger.info(f"Backup created and pushed for guild {ctx.guild.id}: {path} ({backup_id})")
                 else:
-                    await ctx.send("⚠️ Backup created locally, but failed to push to global storage.", delete_after=10)
+                    await ctx.send(f"⚠️ Backup created locally (`{path.name}`), but failed to push to global storage.{msg_line}", delete_after=15)
                     logger.warning(f"Backup created but push failed for guild {ctx.guild.id}: {path}")
             else:
                 await ctx.send("❌ No server data found to backup.", delete_after=10)
@@ -2613,6 +3097,7 @@ class BackupRestore(commands.Cog):
         
         try:
             structure_payload = await asyncio.to_thread(self._load_guild_structure_from_backup, filepath)
+            has_messages = (await asyncio.to_thread(self._load_messages_archive_from_backup, filepath)) is not None
             success = await asyncio.to_thread(self.engine.restore_backup, ctx.guild.id, filepath)
             
             if success:
@@ -2629,6 +3114,16 @@ class BackupRestore(commands.Cog):
                             f"Blocking roles: {blockers}",
                         )
                         return
+                    msg_part = ""
+                    if has_messages:
+                        mstats = await self._restore_messages_and_files(ctx.guild, filepath)
+                        msg_part = (
+                            f", messages restored: {mstats['messages_restored']} "
+                            f"(failed: {mstats['messages_failed']}), "
+                            f"files restored: {mstats['files_restored']} "
+                            f"(skipped: {mstats['files_skipped']}), "
+                            f"threads restored: {mstats['threads_restored']}"
+                        )
                     summary = (
                         "✅ Structure restore complete: "
                         f"deleted {stats['channels_deleted']} channels, "
@@ -2644,9 +3139,20 @@ class BackupRestore(commands.Cog):
                         f"automod: {stats['automod_restored']}, events: {stats['events_restored']}, "
                         f"webhooks: {stats['webhooks_restored']}, sounds: {stats['sounds_restored']}, "
                         f"settings fields: {stats['settings_restored']}, "
-                        f"guild profile updated: {'yes' if stats.get('guild_profile_updated') else 'no'}."
+                        f"guild profile updated: {'yes' if stats.get('guild_profile_updated') else 'no'}"
+                        f"{msg_part}."
                     )
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
+                elif has_messages:
+                    await ctx.send("💬 Restoring backed-up messages and files...")
+                    mstats = await self._restore_messages_and_files(ctx.guild, filepath)
+                    await self._notify_restore_completion(
+                        ctx.guild,
+                        ctx.author,
+                        f"✅ Message & file restore complete: {mstats['messages_restored']} message(s) "
+                        f"and {mstats['files_restored']} file(s) restored across {mstats['channels_restored']} channel(s) "
+                        f"and {mstats['threads_restored']} thread(s) (failed: {mstats['messages_failed']}, skipped files: {mstats['files_skipped']}).",
+                    )
                 else:
                     await ctx.send("✅ Backup restored successfully!", delete_after=10)
                 logger.info(f"Backup restored for guild {ctx.guild.id}")
@@ -2699,6 +3205,9 @@ class BackupRestore(commands.Cog):
             )
             embed.add_field(name="Format", value=result.get("format", "unknown"))
             embed.add_field(name="File Count", value=str(result.get("file_count", 0)))
+            if result.get("has_messages"):
+                embed.add_field(name="Messages", value=str(result.get("message_count", 0)))
+                embed.add_field(name="Sent Files", value=str(result.get("attachment_count", 0)))
             embed.add_field(name="Total Size", value=self._format_size(result.get("total_size", 0)))
             embed.add_field(name="Scope", value=resolved["scope"].title())
             if resolved.get("id"):
@@ -2815,6 +3324,10 @@ class BackupRestore(commands.Cog):
             name="Compression Level",
             value=str(config.get("compression_level", 6))
         )
+        embed.add_field(
+            name="Include Messages & Files",
+            value="✅ Enabled" if config.get("include_messages_in_backup") else "❌ Disabled"
+        )
         
         view = BackupSettingsView(self)
         await ctx.send(embed=embed, view=view)
@@ -2921,6 +3434,264 @@ class BackupRestore(commands.Cog):
             await ctx.send(f"✅ Rotated backups. Deleted {deleted} old backup(s).", delete_after=10)
         except Exception as e:
             await ctx.send(f"❌ Error during rotation: {e}", delete_after=10)
+
+    # ------------------------------------------------------------------ #
+    #                  Message & File backup/restore commands             #
+    # ------------------------------------------------------------------ #
+
+    @backup_group.group(name="messages", aliases=["msg", "msgs"], invoke_without_command=True)
+    @commands.has_guild_permissions(administrator=True)
+    async def backup_messages(self, ctx):
+        """Backup and restore all messages and sent files across channels and threads."""
+        embed = disnake.Embed(
+            title="💬 Message & File Backup",
+            description="Back up and restore every message, embed, thread, and sent file (images, videos, documents) in this server.",
+            color=disnake.Color.blurple(),
+        )
+        embed.add_field(
+            name="`!backup messages backup [limit_per_channel]`",
+            value="Capture all messages & attached files across all readable text channels & threads (omit limit for ALL messages).",
+            inline=False,
+        )
+        embed.add_field(
+            name="`!backup messages restore <file_or_id> [#target_channel]`",
+            value="Restore messages & files into matching channels (or all into `#target_channel`). Can also attach a backup ZIP.",
+            inline=False,
+        )
+        embed.add_field(
+            name="`!backup messages list`",
+            value="List backups that contain message & file archives.",
+            inline=False,
+        )
+        embed.add_field(
+            name="Tip",
+            value="You can also run `!backup create full` to back up server structure + all messages & files together!",
+            inline=False,
+        )
+        await ctx.send(embed=embed)
+
+    @backup_messages.command(name="backup", aliases=["create", "save"])
+    @commands.has_guild_permissions(administrator=True)
+    async def backup_messages_create(self, ctx, limit_per_channel: Optional[int] = None):
+        """Back up all messages and sent files across every channel and thread into a ZIP archive."""
+        if limit_per_channel is not None and limit_per_channel <= 0:
+            limit_per_channel = None
+        scope_label = f"up to {limit_per_channel} messages/channel" if limit_per_channel else "ALL messages"
+        status_msg = await ctx.send(
+            f"🔄 Backing up **{scope_label}** and all sent files across every channel & thread. Please wait..."
+        )
+
+        config = BackupConfig.get_guild_config(ctx.guild.id)
+        max_mb = int(config.get("max_attachment_mb", 25) or 25)
+        try:
+            msg_archive, blobs = await self._snapshot_messages_and_files(
+                ctx.guild,
+                limit_per_channel=limit_per_channel,
+                max_attachment_mb=max_mb,
+            )
+            summary = msg_archive.get("summary", {})
+            extra_payload = {
+                "_filename_prefix": "messages",
+                "owner_user_id": ctx.author.id,
+                "messages_archive": msg_archive,
+                "_attachment_blobs": blobs,
+            }
+            path = await asyncio.to_thread(
+                self.engine.create_backup,
+                ctx.guild.id,
+                BackupFormat.ZIP,
+                config.get("compression_level", 6),
+                None,
+                extra_payload,
+            )
+            if not path:
+                await status_msg.edit(content="❌ Failed to save message & file backup.")
+                return
+
+            backup_id = await asyncio.to_thread(
+                self.engine.push_to_global,
+                ctx.guild.id,
+                path.name,
+                f"Messages & Files ({ctx.guild.name})",
+                ctx.author.id,
+            )
+            embed = disnake.Embed(
+                title="✅ Message & File Backup Complete",
+                color=disnake.Color.green(),
+            )
+            embed.add_field(name="File", value=f"`{path.name}`", inline=True)
+            embed.add_field(name="Archive Size", value=self._format_size(path.stat().st_size), inline=True)
+            if backup_id:
+                embed.add_field(name="Global ID", value=f"`{backup_id}`", inline=True)
+            embed.add_field(name="Channels", value=str(summary.get("channels_backed_up", 0)), inline=True)
+            embed.add_field(name="Threads", value=str(summary.get("threads_backed_up", 0)), inline=True)
+            embed.add_field(name="Messages", value=str(summary.get("total_messages", 0)), inline=True)
+            embed.add_field(
+                name="Files Saved",
+                value=f"{summary.get('total_attachments', 0)} ({self._format_size(summary.get('total_attachment_bytes', 0))})",
+                inline=True,
+            )
+            if summary.get("skipped_attachments"):
+                embed.add_field(
+                    name="Files Skipped (size/error)",
+                    value=str(summary.get("skipped_attachments", 0)),
+                    inline=True,
+                )
+            ref = backup_id or path.name
+            embed.set_footer(text=f"Restore with: !backup messages restore {ref}")
+            await status_msg.edit(content=None, embed=embed)
+            logger.info(
+                "Messages backup created for guild %s: %s (%d msgs, %d files)",
+                ctx.guild.id, path.name, summary.get("total_messages", 0), summary.get("total_attachments", 0),
+            )
+        except Exception as e:
+            logger.exception("Failed to create message backup for guild %s", ctx.guild.id)
+            await status_msg.edit(content=f"❌ Error creating message & file backup: {e}")
+
+    @backup_messages.command(name="list")
+    @commands.has_guild_permissions(administrator=True)
+    async def backup_messages_list(self, ctx):
+        """List available backups that contain message and file archives."""
+        include_all = is_bot_owner(ctx.author)
+        backups = self.engine.list_accessible_backups(
+            ctx.guild.id,
+            user_id=ctx.author.id,
+            include_all_global=include_all,
+            include_unowned=include_all,
+        )
+        msg_backups = []
+        for b in backups:
+            p = Path(b["path"])
+            if p.suffix.lower() != ".zip" or not p.exists():
+                continue
+            try:
+                with zipfile.ZipFile(p, "r") as zf:
+                    if "messages_archive.json" in zf.namelist():
+                        meta = json.loads(zf.read("metadata.json")) if "metadata.json" in zf.namelist() else {}
+                        ms = meta.get("messages_summary") or {}
+                        msg_backups.append({**b, "messages_summary": ms})
+            except Exception:
+                continue
+
+        if not msg_backups:
+            await ctx.send("📭 No message & file backups found. Run `!backup messages backup` or `!backup create full`.")
+            return
+
+        embed = disnake.Embed(title="💬 Message & File Backups", color=disnake.Color.blurple())
+        for b in msg_backups[:10]:
+            ms = b.get("messages_summary") or {}
+            ref = f"`{b['id']}` (Global)" if b.get("scope") == "global" and b.get("id") else f"`{b['filename']}` (Local)"
+            embed.add_field(
+                name=ref,
+                value=(
+                    f"**Messages:** {ms.get('total_messages', '?')} | "
+                    f"**Files:** {ms.get('total_attachments', '?')} | "
+                    f"**Size:** {self._format_size(b['size'])}\n"
+                    f"**Created:** {b['created'][:19]}"
+                ),
+                inline=False,
+            )
+        await ctx.send(embed=embed)
+
+    @backup_messages.command(name="restore")
+    @commands.has_guild_permissions(administrator=True)
+    async def backup_messages_restore(
+        self,
+        ctx,
+        filename: Optional[str] = None,
+        target_channel: Optional[disnake.TextChannel] = None,
+    ):
+        """Restore backed-up messages and files into matching channels (or into a specific target channel)."""
+        if not ctx.message.attachments and not filename:
+            await ctx.send("Please provide a backup filename/global ID or attach a backup `.zip` file.")
+            return
+
+        filepath: Optional[Path] = None
+        tmpdir: Optional[str] = None
+        if filename:
+            include_unowned = is_bot_owner(ctx.author)
+            resolved = await asyncio.to_thread(
+                self.engine.resolve_backup_reference,
+                ctx.guild.id,
+                filename,
+                ctx.author.id,
+                include_unowned,
+            )
+            if not resolved:
+                await ctx.send(
+                    f"❌ Backup `{filename}` not found. Run `!backup messages list` to see available message backups."
+                )
+                return
+            filepath = resolved["path"]
+        else:
+            attachment = ctx.message.attachments[0]
+            tmpdir = tempfile.mkdtemp()
+            filepath = Path(tmpdir) / _safe_upload_name(attachment.filename)
+            try:
+                await attachment.save(str(filepath))
+            except Exception as e:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+                await ctx.send(f"❌ Failed to download attached backup: {e}")
+                return
+
+        archive = await asyncio.to_thread(self._load_messages_archive_from_backup, filepath)
+        if not archive:
+            if tmpdir:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+            await ctx.send("❌ That backup does not contain a message & file archive.")
+            return
+
+        summary = archive.get("summary", {})
+        dest_desc = target_channel.mention if target_channel else "matching channels (creating missing ones if needed)"
+        await ctx.send(
+            f"⚠️ Ready to restore **{summary.get('total_messages', 0)}** message(s) and "
+            f"**{summary.get('total_attachments', 0)}** file(s) into {dest_desc}.\n"
+            "Type `CONFIRM` within 30 seconds to proceed."
+        )
+
+        def check(m: disnake.Message):
+            return (
+                m.author.id == ctx.author.id
+                and m.channel.id == ctx.channel.id
+                and m.content.strip().upper() == "CONFIRM"
+            )
+
+        try:
+            await self.bot.wait_for("message", timeout=30.0, check=check)
+        except asyncio.TimeoutError:
+            if tmpdir:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+            await ctx.send("⏱️ Message restore cancelled (timeout).")
+            return
+
+        status_msg = await ctx.send("🔄 Restoring messages and files via webhooks. This may take a few minutes...")
+        try:
+            mstats = await self._restore_messages_and_files(
+                ctx.guild,
+                filepath,
+                target_channel=target_channel,
+            )
+            embed = disnake.Embed(
+                title="✅ Message & File Restore Complete",
+                color=disnake.Color.green(),
+            )
+            embed.add_field(name="Channels Restored", value=str(mstats["channels_restored"]), inline=True)
+            embed.add_field(name="Threads Restored", value=str(mstats["threads_restored"]), inline=True)
+            embed.add_field(name="Messages Restored", value=str(mstats["messages_restored"]), inline=True)
+            embed.add_field(name="Files Restored", value=str(mstats["files_restored"]), inline=True)
+            embed.add_field(name="Messages Failed", value=str(mstats["messages_failed"]), inline=True)
+            embed.add_field(name="Files Skipped", value=str(mstats["files_skipped"]), inline=True)
+            await status_msg.edit(content=None, embed=embed)
+            logger.info(
+                "Messages restored for guild %s: %d msgs, %d files",
+                ctx.guild.id, mstats["messages_restored"], mstats["files_restored"],
+            )
+        except Exception as e:
+            logger.exception("Failed restoring messages for guild %s", ctx.guild.id)
+            await status_msg.edit(content=f"❌ Error during message restore: {e}")
+        finally:
+            if tmpdir:
+                shutil.rmtree(tmpdir, ignore_errors=True)
 
     # ------------------------------------------------------------------ #
     #                       Template restore commands                      #
@@ -3150,11 +3921,22 @@ class BackupRestore(commands.Cog):
         await ctx.send("🔄 Restoring from global backup...")
         try:
             structure_payload = await asyncio.to_thread(self._load_guild_structure_from_backup, path)
+            has_messages = (await asyncio.to_thread(self._load_messages_archive_from_backup, path)) is not None
             success = await asyncio.to_thread(self.engine.restore_backup, ctx.guild.id, path)
             if success:
                 if structure_payload:
                     await ctx.send("🧱 Applying full server structure restore. This channel may be deleted...")
                     stats = await self._apply_guild_structure_with_antinuke_paused(ctx.guild, structure_payload, keep_channel_id=None)
+                    msg_part = ""
+                    if has_messages:
+                        mstats = await self._restore_messages_and_files(ctx.guild, path)
+                        msg_part = (
+                            f", messages restored: {mstats['messages_restored']} "
+                            f"(failed: {mstats['messages_failed']}), "
+                            f"files restored: {mstats['files_restored']} "
+                            f"(skipped: {mstats['files_skipped']}), "
+                            f"threads restored: {mstats['threads_restored']}"
+                        )
                     summary = (
                         "✅ Structure restore complete: "
                         f"deleted {stats['channels_deleted']} channels, "
@@ -3168,9 +3950,20 @@ class BackupRestore(commands.Cog):
                         f"member roles: {stats['member_roles_restored']}, emojis: {stats['emojis_restored']}, "
                         f"stickers: {stats['stickers_restored']}, automod: {stats['automod_restored']}, "
                         f"events: {stats['events_restored']}, webhooks: {stats['webhooks_restored']}, "
-                        f"sounds: {stats['sounds_restored']}, settings fields: {stats['settings_restored']}."
+                        f"sounds: {stats['sounds_restored']}, settings fields: {stats['settings_restored']}"
+                        f"{msg_part}."
                     )
                     await self._notify_restore_completion(ctx.guild, ctx.author, summary)
+                elif has_messages:
+                    await ctx.send("💬 Restoring backed-up messages and files...")
+                    mstats = await self._restore_messages_and_files(ctx.guild, path)
+                    await self._notify_restore_completion(
+                        ctx.guild,
+                        ctx.author,
+                        f"✅ Global message & file restore complete: {mstats['messages_restored']} message(s) "
+                        f"and {mstats['files_restored']} file(s) restored across {mstats['channels_restored']} channel(s) "
+                        f"and {mstats['threads_restored']} thread(s).",
+                    )
                 else:
                     await ctx.send("✅ Global backup restored successfully to this server!", delete_after=10)
                 logger.info("Global backup %s restored to guild %s", backup_id, ctx.guild.id)

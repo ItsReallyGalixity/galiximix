@@ -191,10 +191,27 @@ PAST_TENSE = {
 	"tickle": "tickled", "wink": "winked", "thumbsup": "given a thumbs up",
 	"stare": "stared", "cry": "cried", "sad": "been sad", "pout": "pouted", "angry": "been angry", "nom": "nommed",
 	"sleep": "slept", "boop": "booped", "dab": "dabbed", "facepalm": "facepalmed",
+	# Neko emotes
+	"neko": "gone neko with", "purr": "purred at", "meow": "meowed at",
+	"nuzzle": "nuzzled", "knead": "kneaded", "hiss": "hissed at",
+	"scratch": "scratched", "pounce": "pounced on", "catnap": "catnapped with",
+	"earwiggle": "wiggled cat ears at",
+	# Wolf emotes
+	"wolf": "gone wolf with", "howl": "howled with", "growl": "growled at",
+	"packhug": "pack-hugged", "tailwag": "wagged their tail at", "earperk": "perked wolf ears at",
+	"sniff": "sniffed", "chomp": "chomped", "prowl": "prowled around",
+	"fluff": "fluffed",
 }
 
-# Emotes reachable through /emote (see the "More emotions" section).
-EXTRA_EMOTE_NAMES = ("baka", "bleh", "blowkiss", "bored", "carry", "confused", "feed", "handshake", "kabedon", "kick", "lappillow", "lurk", "nod", "nope", "nya", "punch", "run", "shake", "shocked", "shoot", "sip", "smug", "spin", "teehee", "think", "wag", "yawn", "yeet")
+# Emotes reachable through /emote (see the "More emotions", "Neko Emotes", and "Wolf Emotes" sections).
+EXTRA_EMOTE_NAMES = (
+	"baka", "bleh", "blowkiss", "bored", "carry", "catnap", "chomp", "confused",
+	"earperk", "earwiggle", "feed", "fluff", "growl", "handshake", "hiss", "howl",
+	"kabedon", "kick", "knead", "lappillow", "lurk", "meow", "neko", "nod", "nope",
+	"nuzzle", "nya", "packhug", "pounce", "prowl", "punch", "purr", "run",
+	"scratch", "shake", "shocked", "shoot", "sip", "smug", "sniff", "spin",
+	"tailwag", "teehee", "think", "wag", "wolf", "yawn", "yeet",
+)
 
 # nekos.best is SFW-only, so age-restricted actions pull their anime GIF from
 # Purrbot's NSFW pool instead (api.purrbot.site). Keyed by the action's title
@@ -3841,6 +3858,330 @@ class Emotes(commands.Cog):
 			emoji="🚀",
 			gif_query="anime yeet",
 			nekos_category="yeet",
+		)
+
+	# ========== Neko Emotes ==========
+
+	@commands.command(name="neko", aliases=["catgirl", "nekogirl"], description="Show off your cute neko side")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def neko(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐱 Neko",
+			desc_self="goes full neko mode~",
+			desc_target="sends neko vibes to {target}~",
+			desc_all="unleashes maximum neko energy~",
+			target=target,
+			emoji="🐱",
+			gif_query="anime neko catgirl",
+			nekos_category="neko",
+		)
+
+	@commands.command(name="purr", aliases=["purring"], description="Purr happily like a cat")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def purr(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="😺 Purr",
+			desc_self="purrs softly to themselves~",
+			desc_target="purrs happily against {target}~",
+			desc_all="purrs contentedly~",
+			target=target,
+			emoji="😺",
+			gif_query="anime catgirl purr",
+			nekos_category="nya",
+		)
+
+	@commands.command(name="meow", aliases=["mew"], description="Meow like a kitty")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def meow(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐾 Meow",
+			desc_self="meows softly to themselves~",
+			desc_target="meows adorably at {target}~",
+			desc_all="lets out a cute meow~",
+			target=target,
+			emoji="🐾",
+			gif_query="anime catgirl meow",
+			nekos_category="nya",
+		)
+
+	@commands.command(name="nuzzle", aliases=["rubcheek", "catrub"], description="Nuzzle affectionately like a neko")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def nuzzle(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="😻 Nuzzle",
+			desc_self="nuzzles into a cozy blanket~",
+			desc_target="nuzzles affectionately against {target}~",
+			desc_all="wants to nuzzle someone~",
+			target=target,
+			emoji="😻",
+			gif_query="anime neko nuzzle",
+			nekos_category="cuddle",
+		)
+
+	@commands.command(name="knead", aliases=["biscuits", "makinbiscuits"], description="Knead paws like a cozy kitty")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def knead(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐾 Knead",
+			desc_self="kneads their paws making biscuits~",
+			desc_target="kneads their paws happily on {target}~",
+			desc_all="starts making biscuits with their paws~",
+			target=target,
+			emoji="🐾",
+			gif_query="anime cat knead paws",
+			nekos_category="nya",
+		)
+
+	@commands.command(name="hiss", aliases=["cathiss"], description="Hiss like an annoyed kitty")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def hiss(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="😾 Hiss",
+			desc_self="hisses at their own reflection!",
+			desc_target="hisses fiercely at {target}!",
+			desc_all="lets out an angry kitty hiss!",
+			target=target,
+			emoji="😾",
+			gif_query="anime catgirl hiss",
+			nekos_category="angry",
+		)
+
+	@commands.command(name="scratch", aliases=["claw", "catclaw"], description="Playfully scratch someone with kitty claws")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def scratch(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🙀 Scratch",
+			desc_self="scratches behind their own ears",
+			desc_target="playfully swipes at {target} with kitty claws!",
+			desc_all="sharpens their kitty claws!",
+			target=target,
+			emoji="🙀",
+			gif_query="anime catgirl scratch",
+			nekos_category="slap",
+		)
+
+	@commands.command(name="pounce", aliases=["catpounce"], description="Pounce on someone like a playful neko")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def pounce(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐱 Pounce",
+			desc_self="pounces on their own tail!",
+			desc_target="pounces playfully onto {target}!",
+			desc_all="leaps into a playful pounce!",
+			target=target,
+			emoji="🐱",
+			gif_query="anime catgirl pounce",
+			nekos_category="hug",
+		)
+
+	@commands.command(name="catnap", aliases=["nekonap", "curled"], description="Curl up for a cozy catnap")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def catnap(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="💤 Catnap",
+			desc_self="curls up in a sunbeam for a cozy catnap~",
+			desc_target="curls up next to {target} for a cozy catnap~",
+			desc_all="curls up into a ball for a catnap~",
+			target=target,
+			emoji="💤",
+			gif_query="anime catgirl sleep",
+			nekos_category="sleep",
+		)
+
+	@commands.command(name="earwiggle", aliases=["nekoears", "catears"], description="Wiggle your cat ears")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def earwiggle(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐱 Earwiggle",
+			desc_self="wiggles their cat ears happily~",
+			desc_target="wiggles their cat ears at {target}~",
+			desc_all="wiggles their fluffy cat ears~",
+			target=target,
+			emoji="🐱",
+			gif_query="anime neko ears wiggle",
+			nekos_category="nya",
+		)
+
+	# ========== Wolf Emotes ==========
+
+	@commands.command(name="wolf", aliases=["okami", "wolfgirl", "wolfboy"], description="Show off your inner wolf")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def wolf(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Wolf",
+			desc_self="lets their inner wolf shine!",
+			desc_target="shows off their wolf side to {target}!",
+			desc_all="unleashes their inner wolf!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf ears",
+			nekos_category="wag",
+		)
+
+	@commands.command(name="howl", aliases=["awoo", "wolfhowl"], description="Let out a wolf howl")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def howl(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🌙 Howl",
+			desc_self="howls at the moon! Awooo~",
+			desc_target="howls at the moon with {target}! Awooo~",
+			desc_all="lets out a mighty wolf howl! Awooo~",
+			target=target,
+			emoji="🌙",
+			gif_query="anime wolf howl awoo",
+			nekos_category="wag",
+		)
+
+	@commands.command(name="growl", aliases=["wolfgrowl", "snarl"], description="Growl like a fierce wolf")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def growl(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Growl",
+			desc_self="lets out a low warning growl",
+			desc_target="growls fiercely at {target}!",
+			desc_all="lets out a fierce wolf growl!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf growl",
+			nekos_category="angry",
+		)
+
+	@commands.command(name="packhug", aliases=["wolfhug", "packcuddle"], description="Pull someone into a warm wolf-pack hug")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def packhug(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Packhug",
+			desc_self="wraps their own fluffy tail around themselves",
+			desc_target="pulls {target} into a warm wolf-pack hug!",
+			desc_all="opens their arms for a big wolf-pack hug!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf hug",
+			nekos_category="hug",
+		)
+
+	@commands.command(name="tailwag", aliases=["wolfwag", "wagtail"], description="Wag your fluffy wolf tail excitedly")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def tailwag(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Tailwag",
+			desc_self="wags their fluffy wolf tail happily!",
+			desc_target="wags their fluffy wolf tail excitedly at {target}!",
+			desc_all="wags their fluffy wolf tail at full speed!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf tail wag",
+			nekos_category="wag",
+		)
+
+	@commands.command(name="earperk", aliases=["wolfears", "perkup"], description="Perk up your wolf ears")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def earperk(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Earperk",
+			desc_self="perks up their wolf ears alertly!",
+			desc_target="perks up their wolf ears at {target}!",
+			desc_all="perks up their wolf ears, listening closely!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf ears perk",
+			nekos_category="wag",
+		)
+
+	@commands.command(name="sniff", aliases=["wolfsniff"], description="Sniff curiously like a wolf")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def sniff(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🐺 Sniff",
+			desc_self="sniffs the air curiously",
+			desc_target="sniffs {target} curiously like a wolf!",
+			desc_all="sniffs around for snacks and adventure!",
+			target=target,
+			emoji="🐺",
+			gif_query="anime wolf sniff",
+			nekos_category="poke",
+		)
+
+	@commands.command(name="chomp", aliases=["wolfbite", "fangs"], description="Playfully chomp someone with wolf fangs")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def chomp(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🦷 Chomp",
+			desc_self="chomps on a snack!",
+			desc_target="playfully chomps on {target} with wolf fangs!",
+			desc_all="snaps their wolf fangs playfully!",
+			target=target,
+			emoji="🦷",
+			gif_query="anime wolf bite",
+			nekos_category="bite",
+		)
+
+	@commands.command(name="prowl", aliases=["stalk", "wolfprowl"], description="Prowl through the shadows like a wolf")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def prowl(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="🌑 Prowl",
+			desc_self="prowls quietly through the shadows",
+			desc_target="prowls silently around {target} like a wolf...",
+			desc_all="prowls through the night like a lone wolf...",
+			target=target,
+			emoji="🌑",
+			gif_query="anime wolf prowl",
+			nekos_category="lurk",
+		)
+
+	@commands.command(name="fluff", aliases=["flufftail", "brush"], description="Fluff up your wolf tail (or fluff someone's tail)")
+	@commands.cooldown(1, 4, commands.BucketType.user)
+	async def fluff(self, ctx, target:
+	    Optional[disnake.Member] = None):
+		await self._send_action(
+			ctx,
+			title="✨ Fluff",
+			desc_self="fluffs up their big bushy wolf tail!",
+			desc_target="gently fluffs up {target}'s tail and ears!",
+			desc_all="shows off maximum wolf fluffiness!",
+			target=target,
+			emoji="✨",
+			gif_query="anime fluffy wolf tail",
+			nekos_category="pat",
 		)
 
 	def _resolve_extra_emote(self, name: str) -> "Optional[commands.Command]":
