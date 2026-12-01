@@ -1984,6 +1984,7 @@ class BackupRestore(commands.Cog):
         *,
         channel_by_name: Optional[Dict[str, Any]] = None,
         target_channel: Optional[disnake.TextChannel] = None,
+        only_channel_names: Optional[set] = None,
     ) -> Dict[str, int]:
         """Restore backed-up messages and attached files into guild channels via webhooks (with send fallback)."""
         stats = {
@@ -2129,6 +2130,8 @@ class BackupRestore(commands.Cog):
         try:
             for ch_entry in archive.get("channels", []):
                 ch_name = ch_entry.get("channel_name") or "restored-channel"
+                if only_channel_names is not None and ch_name not in only_channel_names:
+                    continue
                 ch = target_channel if target_channel is not None else live_channels.get(ch_name)
                 if ch is None and me.guild_permissions.manage_channels:
                     try:
@@ -2248,6 +2251,7 @@ class BackupRestore(commands.Cog):
         stats = {
             "channels_deleted": 0,
             "channels_created": 0,
+            "created_text_channel_names": [],
             "roles_deleted": 0,
             "roles_skipped": 0,
             "roles_delete_failed": 0,
@@ -2570,6 +2574,8 @@ class BackupRestore(commands.Cog):
                         stats["channels_created"] += 1
                     if _ch is not None:
                         channel_by_name.setdefault(_ch.name, _ch)
+                        if isinstance(_ch, disnake.TextChannel):
+                            stats["created_text_channel_names"].append(_ch.name)
                     stats["permission_overwrites_restored"] += len(overwrites)
                     await asyncio.sleep(0.2)
                 except Exception:

@@ -51,7 +51,11 @@ DEFAULT_CONFIG = {
     "auto_backup_interval_minutes": 30,
     "auto_restore_on_trigger": True,
     "auto_restore_delay_seconds": 3,
-    "max_recovery_backups": 12,
+    "max_recovery_backups": 5,
+    "auto_message_backup_enabled": True,
+    "auto_message_backup_interval_hours": 6,
+    "max_message_recovery_backups": 2,
+    "auto_restore_messages_on_trigger": True,
     "interval": 10,  # seconds
     "punishment": "ban",  # ban, kick, warn
     "modlog_channel": None,
@@ -235,6 +239,7 @@ class AntiNuke(commands.Cog):
         self._punished_users = set()
         self._recent_bot_adds: Dict[int, Dict[int, datetime]] = defaultdict(dict)
         self._last_auto_backup: Dict[int, datetime] = {}
+        self._last_msg_backup: Dict[int, datetime] = {}
         self._restore_locks = set()
         self._restoring_guilds = set()
         self._auto_backup_task: Optional[asyncio.Task] = None
@@ -408,7 +413,7 @@ class AntiNuke(commands.Cog):
         return count
 
     async def auto_backup_worker(self) -> None:
-        """Periodically create structural recovery backups for protected guilds."""
+        """Periodically create structural + rolling message/file recovery backups for protected guilds."""
         await self.bot.wait_until_ready()
         while not self.bot.is_closed():
             try:
@@ -420,13 +425,23 @@ class AntiNuke(commands.Cog):
 
                     interval = max(5, int(config.get("auto_backup_interval_minutes", 30)))
                     last = self._last_auto_backup.get(guild.id)
-                    if last and (now - last).total_seconds() < interval * 60:
-                        continue
+                    if not last or (now - last).total_seconds() >= interval * 60:
+                        path = await self.create_recovery_backup(guild, "scheduled")
+                        if path:
+                            self._last_auto_backup[guild.id] = now
+                            await self.rotate_recovery_backups(guild.id, int(config.get("max_recovery_backups", 5)))
 
-                    path = await self.create_recovery_backup(guild, "scheduled")
-                    if path:
-                        self._last_auto_backup[guild.id] = now
-                        await self.rotate_recovery_backups(guild.id, int(config.get("max_recovery_backups", 12)))
+                    # Rolling message + file recovery archive (less frequent to protect disk & API limits)
+                    if config.get("auto_message_backup_enabled", True):
+                        msg_interval_h = max(1, int(config.get("auto_message_backup_interval_hours", 6)))
+                        last_msg = self._last_msg_backup.get(guild.id)
+                        if not last_msg or (now - last_msg).total_seconds() >= msg_interval_h * 3600:
+                            mpath = await self.create_message_recovery_backup(guild, "scheduled")
+                            if mpath:
+                                self._last_msg_backup[guild.id] = now
+                                await self.rotate_message_recovery_backups(
+                                    guild.id, int(config.get("max_message_recovery_backups", 2))
+                                )
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -466,6 +481,43 @@ class AntiNuke(commands.Cog):
                 self.logger.warning("Failed to create AntiNuke recovery backup for %s: %s", guild.id, e)
             return None
 
+    async def create_message_recovery_backup(self, guild: disnake.Guild, reason: str) -> Optional[Path]:
+        """Create a rolling ZIP archive of all messages & sent files for nuke recovery."""
+        backup_cog = self.bot.get_cog("BackupRestore")
+        if not backup_cog or not hasattr(backup_cog, "_snapshot_messages_and_files"):
+            return None
+
+        try:
+            from modules.backup_restore import BackupConfig, BackupEngine, BackupFormat
+
+            bcfg = BackupConfig.get_guild_config(guild.id)
+            max_mb = int(bcfg.get("max_attachment_mb", 25) or 25)
+            msg_archive, blobs = await backup_cog._snapshot_messages_and_files(
+                guild,
+                limit_per_channel=None,
+                max_attachment_mb=max_mb,
+            )
+            engine = BackupEngine(self.bot)
+            extra_payload = {
+                "_filename_prefix": "messages",
+                "messages_archive": msg_archive,
+                "_attachment_blobs": blobs,
+                "recovery_backup": True,
+                "recovery_reason": reason,
+            }
+            return await asyncio.to_thread(
+                engine.create_backup,
+                guild.id,
+                BackupFormat.ZIP,
+                int(bcfg.get("compression_level", 6) or 6),
+                None,
+                extra_payload,
+            )
+        except Exception as e:
+            if self.logger:
+                self.logger.warning("Failed to create AntiNuke message recovery backup for %s: %s", guild.id, e)
+            return None
+
     async def rotate_recovery_backups(self, guild_id: int, keep: int) -> None:
         """Keep recent normal backups; never touches pre_restore files."""
         try:
@@ -487,6 +539,40 @@ class AntiNuke(commands.Cog):
             if self.logger:
                 self.logger.warning("Failed rotating AntiNuke recovery backups for %s: %s", guild_id, e)
 
+    async def rotate_message_recovery_backups(self, guild_id: int, keep: int) -> None:
+        """Keep only the newest N rolling message/file recovery archives for a guild."""
+        try:
+            from modules.backup_restore import BackupEngine
+
+            engine = BackupEngine(self.bot)
+            backups_dir = engine._get_backups_dir(guild_id)
+            archives = sorted(
+                [p for p in backups_dir.iterdir() if p.is_file() and p.name.startswith("messages_") and p.suffix.lower() == ".zip"],
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            for old in archives[max(1, keep):]:
+                try:
+                    old.unlink()
+                except Exception:
+                    pass
+        except Exception as e:
+            if self.logger:
+                self.logger.warning("Failed rotating AntiNuke message backups for %s: %s", guild_id, e)
+
+    @staticmethod
+    def _find_latest_message_backup(backups_dir: Path, backup_cog) -> Optional[Path]:
+        """Return the newest local ZIP backup containing messages_archive.json."""
+        candidates = sorted(
+            [p for p in backups_dir.iterdir() if p.is_file() and p.suffix.lower() == ".zip"],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        for p in candidates:
+            if backup_cog._load_messages_archive_from_backup(p) is not None:
+                return p
+        return None
+
     def schedule_auto_restore(self, guild: disnake.Guild, reason: str, config: Dict) -> None:
         if guild.id in self._restore_locks:
             return
@@ -495,7 +581,7 @@ class AntiNuke(commands.Cog):
         asyncio.create_task(self.auto_restore_latest_backup(guild, reason, delay))
 
     async def auto_restore_latest_backup(self, guild: disnake.Guild, reason: str, delay: int) -> None:
-        """Restore the latest known-good structural backup after a nuke trigger."""
+        """Restore the latest known-good structural backup (and messages/files for recreated channels) after a nuke trigger."""
         try:
             if delay:
                 await asyncio.sleep(delay)
@@ -525,10 +611,13 @@ class AntiNuke(commands.Cog):
                 )
                 return
 
+            config = get_guild_config(guild.id)
             backup_path = backups[0]
             structure_payload = await asyncio.to_thread(backup_cog._load_guild_structure_from_backup, backup_path)
             success = await asyncio.to_thread(engine.restore_backup, guild.id, backup_path, False)
             stats = None
+            msg_stats = None
+            msg_backup_name = None
             if success and structure_payload:
                 self.begin_maintenance(guild.id)
                 try:
@@ -536,6 +625,23 @@ class AntiNuke(commands.Cog):
                     # nuke left — it never deletes channels/roles the attacker
                     # didn't touch (that would be doing the nuke's job for it).
                     stats = await backup_cog._apply_guild_structure(guild, structure_payload, keep_channel_id=None, heal=True)
+
+                    # Surgically restore messages & sent files ONLY into text channels
+                    # that were deleted by the nuke and just recreated above.
+                    recreated = set(stats.get("created_text_channel_names") or [])
+                    if (
+                        recreated
+                        and config.get("auto_restore_messages_on_trigger", True)
+                        and hasattr(backup_cog, "_restore_messages_and_files")
+                    ):
+                        msg_backup_path = await asyncio.to_thread(self._find_latest_message_backup, backups_dir, backup_cog)
+                        if msg_backup_path:
+                            msg_backup_name = msg_backup_path.name
+                            msg_stats = await backup_cog._restore_messages_and_files(
+                                guild,
+                                msg_backup_path,
+                                only_channel_names=recreated,
+                            )
                 finally:
                     self.end_maintenance(guild.id)
 
@@ -561,6 +667,17 @@ class AntiNuke(commands.Cog):
                     ),
                     inline=False,
                 )
+                if msg_stats:
+                    embed.add_field(
+                        name="Messages & Files Healed",
+                        value=(
+                            f"Archive: `{msg_backup_name}`\n"
+                            f"Channels healed: {msg_stats['channels_restored']} · threads: {msg_stats['threads_restored']}\n"
+                            f"Messages restored: {msg_stats['messages_restored']} (failed: {msg_stats['messages_failed']})\n"
+                            f"Files restored: {msg_stats['files_restored']} (skipped: {msg_stats['files_skipped']})"
+                        ),
+                        inline=False,
+                    )
                 if stats.get("role_blockers"):
                     embed.add_field(
                         name="Notes",
@@ -831,41 +948,84 @@ class AntiNuke(commands.Cog):
 
     @antinuke.command(name="recovery")
     @commands.has_permissions(administrator=True)
-    async def antinuke_recovery(self, ctx, mode: str = "status", minutes: int = None):
-        """Manage AntiNuke auto-backup/auto-restore. Modes: status, on, off, backup, interval."""
+    async def antinuke_recovery(self, ctx, mode: str = "status", arg: str = None):
+        """Manage AntiNuke auto-backup/auto-restore. Modes: status, on, off, backup, msgbackup, messages <on|off>, interval <min>."""
         config = get_guild_config(ctx.guild.id)
         mode = mode.lower()
 
         if mode == "on":
-            update_guild_config(ctx.guild.id, {"auto_backup_enabled": True, "auto_restore_on_trigger": True})
-            return await ctx.send("✅ AntiNuke recovery enabled.", delete_after=10)
+            update_guild_config(ctx.guild.id, {
+                "auto_backup_enabled": True,
+                "auto_restore_on_trigger": True,
+                "auto_message_backup_enabled": True,
+                "auto_restore_messages_on_trigger": True,
+            })
+            return await ctx.send("✅ AntiNuke recovery enabled (structure + messages & files).", delete_after=10)
 
         if mode == "off":
-            update_guild_config(ctx.guild.id, {"auto_backup_enabled": False, "auto_restore_on_trigger": False})
+            update_guild_config(ctx.guild.id, {
+                "auto_backup_enabled": False,
+                "auto_restore_on_trigger": False,
+                "auto_message_backup_enabled": False,
+                "auto_restore_messages_on_trigger": False,
+            })
             return await ctx.send("❌ AntiNuke recovery disabled.", delete_after=10)
 
+        if mode == "messages":
+            sub = (arg or "").lower()
+            if sub in ("on", "true", "enable"):
+                update_guild_config(ctx.guild.id, {
+                    "auto_message_backup_enabled": True,
+                    "auto_restore_messages_on_trigger": True,
+                })
+                return await ctx.send("✅ AntiNuke message & file auto-backup/auto-restore enabled.", delete_after=10)
+            if sub in ("off", "false", "disable"):
+                update_guild_config(ctx.guild.id, {
+                    "auto_message_backup_enabled": False,
+                    "auto_restore_messages_on_trigger": False,
+                })
+                return await ctx.send("❌ AntiNuke message & file auto-backup/auto-restore disabled.", delete_after=10)
+            return await ctx.send("Usage: `!antinuke recovery messages on` or `!antinuke recovery messages off`")
+
         if mode == "interval":
+            minutes = int(arg) if (arg and arg.isdigit()) else None
             if minutes is None or minutes < 5:
                 return await ctx.send("Recovery backup interval must be at least 5 minutes.")
             update_guild_config(ctx.guild.id, {"auto_backup_interval_minutes": minutes})
             return await ctx.send(f"✅ Recovery backup interval set to {minutes} minutes.", delete_after=10)
 
         if mode == "backup":
-            await ctx.send("🔄 Creating recovery backup...")
+            status_msg = await ctx.send("🔄 Creating recovery backup (structure + messages & files)...")
             path = await self.create_recovery_backup(ctx.guild, "manual")
+            mpath = None
+            if config.get("auto_message_backup_enabled", True):
+                mpath = await self.create_message_recovery_backup(ctx.guild, "manual")
             if path:
                 self._last_auto_backup[ctx.guild.id] = datetime.now()
-                await self.rotate_recovery_backups(ctx.guild.id, int(config.get("max_recovery_backups", 12)))
-                return await ctx.send(f"✅ Recovery backup created: `{path.name}`", delete_after=10)
-            return await ctx.send("❌ Recovery backup failed. Make sure the BackupRestore cog is loaded.", delete_after=10)
+                await self.rotate_recovery_backups(ctx.guild.id, int(config.get("max_recovery_backups", 5)))
+                msg_part = ""
+                if mpath:
+                    self._last_msg_backup[ctx.guild.id] = datetime.now()
+                    await self.rotate_message_recovery_backups(ctx.guild.id, int(config.get("max_message_recovery_backups", 2)))
+                    msg_part = f"\n💬 Message & file archive: `{mpath.name}`"
+                return await status_msg.edit(content=f"✅ Structure recovery backup created: `{path.name}`{msg_part}")
+            return await status_msg.edit(content="❌ Recovery backup failed. Make sure the BackupRestore cog is loaded.")
+
+        if mode == "msgbackup":
+            status_msg = await ctx.send("🔄 Creating message & file recovery archive...")
+            mpath = await self.create_message_recovery_backup(ctx.guild, "manual")
+            if mpath:
+                self._last_msg_backup[ctx.guild.id] = datetime.now()
+                await self.rotate_message_recovery_backups(ctx.guild.id, int(config.get("max_message_recovery_backups", 2)))
+                return await status_msg.edit(content=f"✅ Message & file recovery archive created: `{mpath.name}`")
+            return await status_msg.edit(content="❌ Message & file recovery backup failed.")
 
         await ctx.send(
             "**AntiNuke Recovery**\n"
-            f"Auto backup: `{config.get('auto_backup_enabled', True)}`\n"
-            f"Auto restore: `{config.get('auto_restore_on_trigger', True)}`\n"
-            f"Interval: `{config.get('auto_backup_interval_minutes', 30)} minutes`\n"
-            f"Delay after trigger: `{config.get('auto_restore_delay_seconds', 3)} seconds`\n"
-            f"Backups kept: `{config.get('max_recovery_backups', 12)}`"
+            f"Structure auto-backup: `{config.get('auto_backup_enabled', True)}` (every `{config.get('auto_backup_interval_minutes', 30)} min`, keep `{config.get('max_recovery_backups', 5)}`)\n"
+            f"Messages & files auto-backup: `{config.get('auto_message_backup_enabled', True)}` (every `{config.get('auto_message_backup_interval_hours', 6)} hr`, keep `{config.get('max_message_recovery_backups', 2)}`)\n"
+            f"Auto-restore structure: `{config.get('auto_restore_on_trigger', True)}` (delay `{config.get('auto_restore_delay_seconds', 3)}s`)\n"
+            f"Auto-restore messages & files (recreated channels only): `{config.get('auto_restore_messages_on_trigger', True)}`"
         )
     
     @antinuke.command(name="logchannel", aliases=["modlog"])
